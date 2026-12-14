@@ -60,23 +60,39 @@ You only need Docker + Docker Compose on it.
 
 ---
 
-## Run it
+## Install — one command
+
+On any machine with Docker:
 
 ```bash
-cd karyaflow
-cp .env.example .env          # then edit .env: set a strong N8N_ENCRYPTION_KEY and login
+curl -fsSL https://raw.githubusercontent.com/CasimirXaxa/MyApp/main/install.sh | bash
+```
+
+Or, if you've already cloned the repo:
+
+```bash
+./install.sh
+```
+
+The installer checks Docker, fetches the project if needed, generates a strong
+encryption key and n8n password into `.env`, starts the stack, waits for n8n,
+and prints your URLs and login. It's safe to re-run (it won't overwrite an
+existing `.env`). Flags: `--no-start` (set up only), `--dir DIR` (clone target).
+
+### Manual run (if you prefer)
+
+```bash
+cp .env.example .env          # then set N8N_ENCRYPTION_KEY and a password
 docker compose up -d
 ```
 
-Then:
+Then, however you started it:
 
-1. Open **n8n** at `http://<host>:5678`, finish the owner setup, and create an
-   API key in **Settings → n8n API**.
+1. Open **n8n** at `http://<host>:5678`, finish owner setup, and create an API
+   key in **Settings → n8n API**.
 2. Open the **KaryaFlow app** at `http://<host>:8080`.
-3. Go to **Settings** in the app, paste the n8n API key (leave the base URL
-   blank — it uses the same origin), and save.
-4. **Flows** lists your workflows; **Build** creates new ones from a prompt or a
-   recipe; **Runs** shows recent executions.
+3. In the app's **Settings**, paste the n8n API key (leave base URL blank), save.
+4. **Flows** lists workflows; **Build** creates them; **Runs** shows executions.
 
 > First run: n8n needs a minute to initialise its database.
 
