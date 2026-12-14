@@ -135,6 +135,14 @@ karyaflow/
 
 ---
 
+## What's new in v0.3
+
+- **11 recipes** — added **Scheduled WhatsApp message**, **Webhook → WhatsApp alert**,
+  **Webhook → Google Sheets** (append row), and **New Sheet row → Telegram**.
+- **In-app WhatsApp credential** — create a WhatsApp Business Cloud credential
+  (access token + business account ID) from Settings; recipes auto-link it.
+  Google Sheets uses OAuth, so link that one in n8n's editor.
+
 ## What's new in v0.2
 
 - **7 recipes** — scheduled web check, webhook endpoint, scheduled chat notify
@@ -151,9 +159,10 @@ karyaflow/
 ## Roadmap (next)
 
 - [ ] Bundle the PWA inside the APK for an offline shell (Capacitor/TWA) + Play release key.
-- [ ] More recipes (WhatsApp Cloud, Google Sheets logging, scrape→notify).
+- [ ] More recipes (scrape→notify, HTTP polling, multi-step AI flows).
 - [ ] In-app node parameter editing (currently done in n8n's own editor).
-- [ ] One-command installer script.
+- [x] One-command installer script (`install.sh`).
+- [x] WhatsApp & Google Sheets recipes.
 
 ---
 

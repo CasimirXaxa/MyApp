@@ -1,0 +1,35 @@
+{
+  "name": "New Sheet row to Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": { "item": [ { "mode": "everyMinute" } ] },
+        "documentId": { "__rl": true, "value": "{{SHEET_ID}}", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "{{SHEET_NAME}}", "mode": "name" },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "id": "e1f2a3b4-0011-0011-0011-000000000001",
+      "name": "Sheets Trigger",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [ 240, 300 ]
+    },
+    {
+      "parameters": {
+        "chatId": "{{CHAT_ID}}",
+        "text": "=🆕 New row:\n{{ JSON.stringify($json, null, 2) }}",
+        "additionalFields": {}
+      },
+      "id": "e1f2a3b4-0011-0011-0011-000000000002",
+      "name": "Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [ 480, 300 ]
+    }
+  ],
+  "connections": {
+    "Sheets Trigger": { "main": [ [ { "node": "Telegram", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": {}
+}

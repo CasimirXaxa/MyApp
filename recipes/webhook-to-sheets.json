@@ -1,0 +1,35 @@
+{
+  "name": "Webhook to Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "{{PATH}}",
+        "options": {}
+      },
+      "id": "d0e1f2a3-0010-0010-0010-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [ 240, 300 ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": { "__rl": true, "value": "{{SHEET_ID}}", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "{{SHEET_NAME}}", "mode": "name" },
+        "columns": { "mappingMode": "autoMapInputData", "value": {}, "matchingColumns": [] },
+        "options": {}
+      },
+      "id": "d0e1f2a3-0010-0010-0010-000000000002",
+      "name": "Append row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [ 480, 300 ]
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [ [ { "node": "Append row", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": {}
+}

@@ -1,0 +1,36 @@
+{
+  "name": "Webhook to WhatsApp alert",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "{{PATH}}",
+        "options": {}
+      },
+      "id": "c9d0e1f2-0009-0009-0009-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [ 240, 300 ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "{{PHONE_NUMBER_ID}}",
+        "recipientPhoneNumber": "{{RECIPIENT}}",
+        "messageType": "text",
+        "textBody": "=📩 {{ JSON.stringify($json.body || $json) }}",
+        "additionalFields": {}
+      },
+      "id": "c9d0e1f2-0009-0009-0009-000000000002",
+      "name": "WhatsApp",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [ 480, 300 ]
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [ [ { "node": "WhatsApp", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": {}
+}

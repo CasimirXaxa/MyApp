@@ -3,7 +3,7 @@
 'use strict';
 
 const LS = 'karyaflow.cfg.v1';
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.3.0';
 
 const cfg = loadCfg();
 function loadCfg(){
@@ -173,12 +173,16 @@ const CRED_FIELDS = {
   httpBasicAuth: [ {k:'user', label:'Username'}, {k:'password', label:'Password', type:'password'} ],
   smtp:          [ {k:'user', label:'SMTP username'}, {k:'password', label:'SMTP password', type:'password'},
                    {k:'host', label:'SMTP host', def:'smtp.gmail.com'}, {k:'port', label:'Port', def:'465', num:true},
-                   {k:'secure', label:'Use SSL', def:'true', bool:true} ]
+                   {k:'secure', label:'Use SSL', def:'true', bool:true} ],
+  whatsAppApi:   [ {k:'accessToken', label:'Access token', type:'password'},
+                   {k:'businessAccountId', label:'Business account ID'} ]
 };
 // which credential type a recipe's nodes want, keyed by n8n node type suffix
 const NODE_CRED_TYPE = {
   telegram:'telegramApi', telegramTrigger:'telegramApi',
-  emailSend:'smtp', gmail:'gmailOAuth2'
+  emailSend:'smtp', gmail:'gmailOAuth2',
+  whatsApp:'whatsAppApi',
+  googleSheets:'googleSheetsOAuth2Api', googleSheetsTrigger:'googleSheetsTriggerOAuth2Api'
 };
 
 function credTypeName(){
@@ -305,7 +309,28 @@ const RECIPES=[
              {token:'CHAT_ID', label:'Telegram chat ID', def:'123456789'} ]},
   { id:'telegram-echo', file:'recipes/telegram-echo.json',
     title:'Telegram echo bot', desc:'Replies to every Telegram message with the same text. Needs a Telegram credential.',
-    fields:[] }
+    fields:[] },
+  { id:'whatsapp-scheduled', file:'recipes/whatsapp-scheduled.json',
+    title:'Scheduled WhatsApp message', desc:'On a schedule, send a WhatsApp message (Business Cloud API). Create a WhatsApp credential in Settings.',
+    fields:[ {token:'CRON', label:'Schedule (cron)', def:'0 9 * * *'},
+             {token:'PHONE_NUMBER_ID', label:'Sender phone number ID', def:'', hint:'from Meta WhatsApp → API setup'},
+             {token:'RECIPIENT', label:'Recipient (intl, no +)', def:'919876543210'},
+             {token:'MESSAGE', label:'Message', def:'Good morning from KaryaFlow'} ]},
+  { id:'webhook-to-whatsapp', file:'recipes/webhook-to-whatsapp.json',
+    title:'Webhook → WhatsApp alert', desc:'A URL that sends its payload to you on WhatsApp. Needs a WhatsApp credential.',
+    fields:[ {token:'PATH', label:'Webhook path', def:'wa-alert'},
+             {token:'PHONE_NUMBER_ID', label:'Sender phone number ID', def:''},
+             {token:'RECIPIENT', label:'Recipient (intl, no +)', def:'919876543210'} ]},
+  { id:'webhook-to-sheets', file:'recipes/webhook-to-sheets.json',
+    title:'Webhook → Google Sheets', desc:'Append every webhook POST as a row in a sheet. Link a Google Sheets (OAuth) credential in n8n.',
+    fields:[ {token:'PATH', label:'Webhook path', def:'log'},
+             {token:'SHEET_ID', label:'Spreadsheet ID', def:'', hint:'the long id in the sheet URL'},
+             {token:'SHEET_NAME', label:'Tab / sheet name', def:'Sheet1'} ]},
+  { id:'sheets-to-telegram', file:'recipes/sheets-to-telegram.json',
+    title:'New Sheet row → Telegram', desc:'When a row is added to a sheet, send it to Telegram. Needs Google Sheets (OAuth, in n8n) + a Telegram credential.',
+    fields:[ {token:'SHEET_ID', label:'Spreadsheet ID', def:''},
+             {token:'SHEET_NAME', label:'Tab / sheet name', def:'Sheet1'},
+             {token:'CHAT_ID', label:'Telegram chat ID', def:'123456789'} ]}
 ];
 let recipesReady=false;
 function ensureRecipes(){
