@@ -1,0 +1,36 @@
+{
+  "name": "Webhook to email",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "{{PATH}}",
+        "options": {}
+      },
+      "id": "f6a7b8c9-0006-0006-0006-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [ 240, 300 ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "{{FROM}}",
+        "toEmail": "{{TO}}",
+        "subject": "{{SUBJECT}}",
+        "emailFormat": "text",
+        "text": "={{ JSON.stringify($json.body || $json, null, 2) }}",
+        "options": {}
+      },
+      "id": "f6a7b8c9-0006-0006-0006-000000000002",
+      "name": "Send email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [ 480, 300 ]
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [ [ { "node": "Send email", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": {}
+}

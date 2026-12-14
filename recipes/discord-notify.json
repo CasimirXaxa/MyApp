@@ -1,0 +1,34 @@
+{
+  "name": "Scheduled chat notify",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [ { "field": "cronExpression", "expression": "{{CRON}}" } ] }
+      },
+      "id": "d4e5f6a7-0004-0004-0004-000000000001",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [ 240, 300 ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{WEBHOOK_URL}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"content\": \"{{MESSAGE}}\"\n}",
+        "options": {}
+      },
+      "id": "d4e5f6a7-0004-0004-0004-000000000002",
+      "name": "Post to chat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [ 480, 300 ]
+    }
+  ],
+  "connections": {
+    "Schedule": { "main": [ [ { "node": "Post to chat", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": {}
+}

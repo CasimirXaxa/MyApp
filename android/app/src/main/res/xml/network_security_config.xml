@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Allows plain http to a self-hosted LAN server.
+     Referenced only when building with a higher targetSdk (28+) via Gradle;
+     on the API-23 manual build, usesCleartextTraffic="true" already covers it. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

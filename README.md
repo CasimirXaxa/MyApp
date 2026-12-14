@@ -113,17 +113,30 @@ karyaflow/
 │  ├─ manifest.webmanifest
 │  ├─ sw.js
 │  └─ icon.svg / icons
-└─ recipes/                # importable n8n workflow templates
+├─ recipes/                # importable n8n workflow templates
+└─ android/                # WebView APK wrapper (Gradle + no-Gradle build script)
 ```
 
 ---
 
-## Roadmap (next iterations)
+## What's new in v0.2
 
-- [ ] LLM workflow generation hardening (schema validation, repair loop).
-- [ ] More recipes (WhatsApp, Telegram bot, RSS→social, Sheets logging, scrape→notify).
-- [ ] In-app node/credential editing (currently done in n8n's own editor).
-- [ ] Optional Android APK wrapper around the PWA.
+- **7 recipes** — scheduled web check, webhook endpoint, scheduled chat notify
+  (Discord/Slack), Gmail digest, webhook→email (SMTP), RSS→Telegram, Telegram echo bot.
+- **In-app credentials** — create token/API-key credentials (Telegram, OpenAI, SMTP,
+  HTTP header/basic, or any type by schema) straight from Settings; recipes auto-link
+  a matching credential. (OAuth logins like Gmail stay in n8n's editor.)
+- **Hardened AI builder** — generated workflows are structurally validated and
+  auto-repaired (ids, positions, versions, dead-link pruning, de-duped names), with
+  one model repair pass on invalid output.
+- **Android wrapper** — a WebView shell + a no-Gradle `build-apk.sh` that produces a
+  signed installable APK. See `android/`.
+
+## Roadmap (next)
+
+- [ ] Bundle the PWA inside the APK for an offline shell (Capacitor/TWA) + Play release key.
+- [ ] More recipes (WhatsApp Cloud, Google Sheets logging, scrape→notify).
+- [ ] In-app node parameter editing (currently done in n8n's own editor).
 - [ ] One-command installer script.
 
 ---

@@ -62,6 +62,7 @@
           <span class="tag" id="previewTag"></span>
         </div>
         <div class="fields" id="previewFields"></div>
+        <div id="previewNotes"></div>
         <pre class="json" id="previewJson"></pre>
         <div class="row">
           <button class="ghost" id="previewCancel">Cancel</button>
@@ -82,6 +83,31 @@
         </label>
         <button class="primary" id="saveConn">Save & test</button>
         <p class="hint" id="connResult"></p>
+      </div>
+
+      <div class="card">
+        <h3>Credentials</h3>
+        <p class="hint">Create API-key / token credentials right here (stored encrypted inside n8n). OAuth logins like Gmail or Google Sheets must still be set up in n8n's editor.</p>
+        <label>Type
+          <select id="credType">
+            <option value="telegramApi">Telegram (bot token)</option>
+            <option value="openAiApi">OpenAI (API key)</option>
+            <option value="smtp">Email / SMTP</option>
+            <option value="httpHeaderAuth">HTTP Header Auth</option>
+            <option value="httpBasicAuth">HTTP Basic Auth</option>
+            <option value="__custom">Custom type…</option>
+          </select>
+        </label>
+        <label id="credCustomWrap" hidden>Custom type name
+          <input id="credCustomType" placeholder="e.g. discordApi" autocomplete="off">
+        </label>
+        <div id="credFields"></div>
+        <label>Name this credential
+          <input id="credName" placeholder="e.g. My Telegram bot" autocomplete="off">
+        </label>
+        <button class="primary" id="credCreate">Create credential</button>
+        <p class="hint" id="credResult"></p>
+        <div id="credList" class="cred-list"></div>
       </div>
 
       <div class="card">

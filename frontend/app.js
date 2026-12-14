@@ -1,9 +1,9 @@
-/* KaryaFlow — PWA client for a self-hosted n8n engine.
+/* KaryaFlow — PWA client for a self-hosted n8n engine.  v0.2
    All config lives in the browser (localStorage). No backend of our own. */
 'use strict';
 
 const LS = 'karyaflow.cfg.v1';
-const APP_VERSION = '0.1.0';
+const APP_VERSION = '0.2.0';
 
 const cfg = loadCfg();
 function loadCfg(){
@@ -11,7 +11,7 @@ function loadCfg(){
   catch(e){ return defaults(); }
 }
 function defaults(){
-  return { base:'', key:'', aiUrl:'', aiKey:'', aiModel:'', theme:'auto' };
+  return { base:'', key:'', aiUrl:'', aiKey:'', aiModel:'', theme:'auto', creds:[] };
 }
 function saveCfg(){ try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch(e){} }
 
@@ -20,11 +20,12 @@ const $  = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
 function el(tag, cls, html){ const n=document.createElement(tag); if(cls)n.className=cls; if(html!=null)n.innerHTML=html; return n; }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function uuid(){ try { return crypto.randomUUID(); } catch(e){ return 'id-'+Math.random().toString(16).slice(2)+Date.now().toString(16); } }
 
 let toastTimer;
 function toast(msg, kind){
   const t=$('#toast'); t.textContent=msg; t.className='toast'+(kind?' '+kind:''); t.hidden=false;
-  clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ t.hidden=true; }, 3200);
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ t.hidden=true; }, 3400);
 }
 
 /* ---------- theme ---------- */
@@ -61,6 +62,7 @@ function go(view){
   if(view==='flows') loadFlows();
   if(view==='runs')  loadRuns();
   if(view==='build') ensureRecipes();
+  if(view==='settings') renderCredList();
 }
 document.addEventListener('click', e=>{
   const tab=e.target.closest('.tab'); if(tab){ go(tab.dataset.view); return; }
@@ -160,28 +162,150 @@ async function loadRuns(){
   }catch(err){ list.innerHTML=''; toast(err.message,'err'); }
 }
 
-/* ---------- Build: recipes ---------- */
+/* ============================================================
+   Credentials  (created here are tracked locally; n8n's public
+   API does not list credentials back for security.)
+   ============================================================ */
+const CRED_FIELDS = {
+  telegramApi:   [ {k:'accessToken', label:'Bot token', type:'password'} ],
+  openAiApi:     [ {k:'apiKey', label:'API key', type:'password'} ],
+  httpHeaderAuth:[ {k:'name', label:'Header name', def:'Authorization'}, {k:'value', label:'Header value', type:'password'} ],
+  httpBasicAuth: [ {k:'user', label:'Username'}, {k:'password', label:'Password', type:'password'} ],
+  smtp:          [ {k:'user', label:'SMTP username'}, {k:'password', label:'SMTP password', type:'password'},
+                   {k:'host', label:'SMTP host', def:'smtp.gmail.com'}, {k:'port', label:'Port', def:'465', num:true},
+                   {k:'secure', label:'Use SSL', def:'true', bool:true} ]
+};
+// which credential type a recipe's nodes want, keyed by n8n node type suffix
+const NODE_CRED_TYPE = {
+  telegram:'telegramApi', telegramTrigger:'telegramApi',
+  emailSend:'smtp', gmail:'gmailOAuth2'
+};
+
+function credTypeName(){
+  const sel=$('#credType').value;
+  return sel==='__custom' ? ($('#credCustomType').value.trim()) : sel;
+}
+async function renderCredFields(){
+  const wrap=$('#credFields'); const sel=$('#credType').value;
+  $('#credCustomWrap').hidden = sel!=='__custom';
+  let defs = CRED_FIELDS[sel];
+  if(sel==='__custom'){
+    const t=$('#credCustomType').value.trim();
+    defs = null;
+    if(t && cfg.key){
+      try{
+        const schema = await api('/credentials/schema/'+encodeURIComponent(t));
+        const props = (schema && schema.properties) || {};
+        defs = Object.keys(props).map(k=>({ k, label:(props[k].title||k),
+          type: props[k].type==='string' && /password|secret|token|key/i.test(k) ? 'password':'text',
+          num: props[k].type==='number', bool: props[k].type==='boolean',
+          def: props[k].default!=null ? String(props[k].default):'' }));
+      }catch(e){ defs=[{k:'value', label:'Value (schema unavailable — enter raw)'}]; }
+    }
+  }
+  if(!defs){ wrap.innerHTML=''; return; }
+  wrap.innerHTML = defs.map(d=>
+    '<label>'+esc(d.label)+
+    '<input data-ck="'+esc(d.k)+'"'+(d.bool?' data-bool="1"':'')+(d.num?' data-num="1"':'')+
+    ' type="'+(d.type==='password'?'password':'text')+'" value="'+esc(d.def||'')+'" autocomplete="off"></label>'
+  ).join('');
+}
+$('#credType').onchange = renderCredFields;
+$('#credCustomType') && ($('#credCustomType').oninput = ()=>{ /* defer */ });
+$('#credCustomType') && $('#credCustomType').addEventListener('change', renderCredFields);
+
+$('#credCreate').onclick = async ()=>{
+  const out=$('#credResult');
+  const type=credTypeName();
+  const name=$('#credName').value.trim() || (type+' credential');
+  if(!type){ out.style.color='var(--bad)'; out.textContent='Pick or enter a credential type.'; return; }
+  if(!cfg.key){ out.style.color='var(--bad)'; out.textContent='Connect to n8n first (API key above).'; return; }
+  const data={};
+  $$('#credFields input').forEach(i=>{
+    let v=i.value;
+    if(i.dataset.bool) v=/^(true|1|yes)$/i.test(v);
+    else if(i.dataset.num) v=Number(v);
+    data[i.dataset.ck]=v;
+  });
+  out.style.color='var(--muted)'; out.textContent='Creating…';
+  try{
+    const r=await api('/credentials', {method:'POST', body:JSON.stringify({ name, type, data })});
+    const rec={ id:r.id, name:r.name||name, type:r.type||type };
+    cfg.creds = (cfg.creds||[]).filter(c=>c.id!==rec.id).concat([rec]); saveCfg();
+    out.style.color='var(--good)'; out.textContent='Created ✓  (linked automatically in matching recipes)';
+    $('#credName').value=''; renderCredFields(); renderCredList();
+    toast('Credential created ✓','ok');
+  }catch(err){ out.style.color='var(--bad)'; out.textContent=err.message; }
+};
+
+function renderCredList(){
+  const box=$('#credList'); if(!box) return;
+  const creds=cfg.creds||[];
+  if(!creds.length){ box.innerHTML='<p class="hint">No credentials created here yet.</p>'; return; }
+  box.innerHTML='';
+  creds.forEach(c=>{
+    const row=el('div','cred');
+    row.innerHTML='<div><div class="c-name">'+esc(c.name)+'</div><div class="c-type">'+esc(c.type)+'</div></div>'+
+      '<button class="mini bad" data-cid="'+esc(c.id)+'">Remove</button>';
+    row.querySelector('button').onclick=async ()=>{
+      try{ await api('/credentials/'+c.id, {method:'DELETE'}); }catch(e){ /* may already be gone */ }
+      cfg.creds=cfg.creds.filter(x=>x.id!==c.id); saveCfg(); renderCredList(); toast('Removed','ok');
+    };
+    box.appendChild(row);
+  });
+}
+function findCred(type){ return (cfg.creds||[]).find(c=>c.type===type); }
+
+// Attach known credentials to nodes that need them; return list of missing types.
+function attachCreds(wf){
+  const missing=new Set();
+  (wf.nodes||[]).forEach(n=>{
+    const suffix=(n.type||'').split('.').pop();
+    const credType=NODE_CRED_TYPE[suffix];
+    if(!credType) return;
+    const c=findCred(credType);
+    if(c){ n.credentials=n.credentials||{}; n.credentials[credType]={id:c.id, name:c.name}; }
+    else missing.add(credType);
+  });
+  return Array.from(missing);
+}
+
+/* ============================================================
+   Build: recipes
+   ============================================================ */
 const RECIPES=[
   { id:'schedule-http', file:'recipes/schedule-http.json',
-    title:'Scheduled web check', desc:'On a schedule, call a URL (API/webhook). Great starter — needs no credentials.',
-    fields:[
-      {token:'CRON', label:'Schedule (cron)', def:'0 8 * * *', hint:'min hour day month weekday — e.g. 0 8 * * * = 8am daily'},
-      {token:'URL',  label:'URL to call', def:'https://example.com/ping'}
-    ]},
+    title:'Scheduled web check', desc:'On a schedule, call a URL (API/webhook). No credentials.',
+    fields:[ {token:'CRON', label:'Schedule (cron)', def:'0 8 * * *', hint:'min hour day month weekday — 0 8 * * * = 8am daily'},
+             {token:'URL', label:'URL to call', def:'https://example.com/ping'} ]},
   { id:'webhook-echo', file:'recipes/webhook-echo.json',
-    title:'Webhook endpoint', desc:'Create a URL anyone can call that returns a message. No credentials.',
-    fields:[
-      {token:'PATH', label:'Webhook path', def:'hello'},
-      {token:'MESSAGE', label:'Reply text', def:'KaryaFlow says hi!'}
-    ]},
+    title:'Webhook endpoint', desc:'A URL anyone can call that returns a message. No credentials.',
+    fields:[ {token:'PATH', label:'Webhook path', def:'hello'}, {token:'MESSAGE', label:'Reply text', def:'KaryaFlow says hi!'} ]},
+  { id:'discord-notify', file:'recipes/discord-notify.json',
+    title:'Scheduled chat notify', desc:'On a schedule, POST a message to a Discord/Slack incoming webhook URL. No n8n credential.',
+    fields:[ {token:'CRON', label:'Schedule (cron)', def:'0 9 * * 1-5'},
+             {token:'WEBHOOK_URL', label:'Incoming webhook URL', def:'https://discord.com/api/webhooks/...'},
+             {token:'MESSAGE', label:'Message', def:'Good morning from KaryaFlow'} ]},
   { id:'daily-news-email', file:'recipes/daily-news-email.json',
-    title:'Daily digest email', desc:'On a schedule, fetch a feed/API and email it. Link your Gmail credential in n8n after creating.',
-    fields:[
-      {token:'CRON', label:'Schedule (cron)', def:'0 8 * * *'},
-      {token:'FEED_URL', label:'Feed / API URL', def:'https://hnrss.org/frontpage'},
-      {token:'TO', label:'Send to (email)', def:'you@example.com'},
-      {token:'SUBJECT', label:'Subject', def:'Your daily digest'}
-    ]}
+    title:'Daily digest (Gmail)', desc:'Schedule → fetch a feed/API → email via Gmail. Needs a Gmail OAuth credential set up in n8n.',
+    fields:[ {token:'CRON', label:'Schedule (cron)', def:'0 8 * * *'},
+             {token:'FEED_URL', label:'Feed / API URL', def:'https://hnrss.org/frontpage'},
+             {token:'TO', label:'Send to (email)', def:'you@example.com'},
+             {token:'SUBJECT', label:'Subject', def:'Your daily digest'} ]},
+  { id:'webhook-email-smtp', file:'recipes/webhook-email-smtp.json',
+    title:'Webhook → email (SMTP)', desc:'A URL that emails you its payload. Uses an SMTP credential you can create in Settings.',
+    fields:[ {token:'PATH', label:'Webhook path', def:'notify'},
+             {token:'FROM', label:'From email', def:'you@example.com'},
+             {token:'TO', label:'To email', def:'you@example.com'},
+             {token:'SUBJECT', label:'Subject', def:'New webhook event'} ]},
+  { id:'rss-telegram', file:'recipes/rss-telegram.json',
+    title:'RSS → Telegram', desc:'On a schedule, read a feed and send items to Telegram. Needs a Telegram credential.',
+    fields:[ {token:'CRON', label:'Schedule (cron)', def:'0 */6 * * *'},
+             {token:'FEED_URL', label:'Feed URL', def:'https://hnrss.org/frontpage'},
+             {token:'CHAT_ID', label:'Telegram chat ID', def:'123456789'} ]},
+  { id:'telegram-echo', file:'recipes/telegram-echo.json',
+    title:'Telegram echo bot', desc:'Replies to every Telegram message with the same text. Needs a Telegram credential.',
+    fields:[] }
 ];
 let recipesReady=false;
 function ensureRecipes(){
@@ -194,7 +318,6 @@ function ensureRecipes(){
     list.appendChild(c);
   });
 }
-let pending=null; // {name, fields, buildJson()}  used by preview+create
 function openRecipe(r){
   const fieldsHtml=r.fields.map((f,i)=>
     '<label>'+esc(f.label)+(f.hint?' <small>— '+esc(f.hint)+'</small>':'')+
@@ -203,8 +326,7 @@ function openRecipe(r){
     let txt=await (await fetch(r.file)).text();
     r.fields.forEach((f,i)=>{
       const v=fieldEls[i]?fieldEls[i].value:(f.def||'');
-      // JSON-safe token replacement
-      const safe=JSON.stringify(v).slice(1,-1);
+      const safe=JSON.stringify(v).slice(1,-1); // JSON-safe
       txt=txt.split('{{'+f.token+'}}').join(safe);
     });
     const wf=JSON.parse(txt);
@@ -213,7 +335,9 @@ function openRecipe(r){
   });
 }
 
-/* ---------- Build: AI ---------- */
+/* ============================================================
+   Build: AI  (generate → validate → repair → review)
+   ============================================================ */
 $('#aiGenerate').onclick=async ()=>{
   const prompt=$('#aiPrompt').value.trim();
   const note=$('#aiNote');
@@ -223,18 +347,20 @@ $('#aiGenerate').onclick=async ()=>{
   try{
     const wf=await aiGenerate(prompt);
     note.textContent='';
-    const info='<label><small>Generated from your prompt. Review the JSON below, then create.</small></label>';
-    pending={ name:wf.name||'AI workflow', build: async ()=>wf };
-    showPreview(wf.name||'AI workflow','AI', info, async ()=>wf);
+    showPreview(wf.name||'AI workflow','AI', '<label><small>Generated & validated. Review below, then create.</small></label>', async ()=>wf);
   }catch(err){ note.textContent=''; toast(err.message,'err'); }
 };
-async function aiGenerate(userPrompt){
-  const sys='You are an n8n workflow generator. Output ONLY a single JSON object for the n8n REST API with keys: '+
-    '"name" (string), "nodes" (array of n8n nodes each with parameters,id,name,type,typeVersion,position), '+
-    '"connections" (object), "settings" (object, may be {}). No markdown, no prose, no code fences. '+
-    'Use only standard n8n-nodes-base node types. Leave credentials unset.';
-  const body={ model:cfg.aiModel||'gpt-4o-mini', temperature:0.2,
-    messages:[{role:'system',content:sys},{role:'user',content:userPrompt}] };
+
+const AI_SYS =
+'You generate n8n workflows. Output ONLY one JSON object, no markdown, no prose, no code fences. '+
+'Shape: {"name":string,"nodes":[...],"connections":{...},"settings":{}}. '+
+'Each node: {"parameters":{...},"id":"<uuid>","name":"<unique>","type":"n8n-nodes-base.<kind>","typeVersion":<number>,"position":[x,y]}. '+
+'connections is keyed by the SOURCE node name: {"<src>":{"main":[[{"node":"<dst>","type":"main","index":0}]]}}. '+
+'Start with exactly one trigger node (scheduleTrigger / webhook / telegramTrigger / manualTrigger). '+
+'Use only standard n8n-nodes-base types. Do NOT include credentials. Keep it minimal and valid.';
+
+async function callLLM(messages){
+  const body={ model:cfg.aiModel||'gpt-4o-mini', temperature:0.2, messages };
   const res=await fetch(cfg.aiUrl, {method:'POST',
     headers:Object.assign({'Content-Type':'application/json'}, cfg.aiKey?{'Authorization':'Bearer '+cfg.aiKey}:{}),
     body:JSON.stringify(body)});
@@ -242,35 +368,127 @@ async function aiGenerate(userPrompt){
   const data=await res.json();
   let content=(((data.choices||[])[0]||{}).message||{}).content || data.content || '';
   if(Array.isArray(content)) content=content.map(c=>c.text||'').join('');
-  content=String(content).trim().replace(/^```[a-z]*\s*/i,'').replace(/```$/,'').trim();
-  const start=content.indexOf('{'), end=content.lastIndexOf('}');
-  if(start<0||end<0) throw new Error('AI did not return JSON');
-  const wf=JSON.parse(content.slice(start,end+1));
-  if(!wf.nodes||!wf.connections) throw new Error('AI JSON missing nodes/connections');
-  if(!wf.settings) wf.settings={};
+  return String(content);
+}
+function extractJson(text){
+  let t=String(text).trim().replace(/^```[a-z]*\s*/i,'').replace(/```$/,'').trim();
+  const s=t.indexOf('{'), e=t.lastIndexOf('}');
+  if(s<0||e<0) throw new Error('AI did not return JSON');
+  return JSON.parse(t.slice(s,e+1));
+}
+async function aiGenerate(userPrompt){
+  let wf;
+  const raw = await callLLM([{role:'system',content:AI_SYS},{role:'user',content:userPrompt}]);
+  try{ wf = extractJson(raw); }
+  catch(e){ // one repair pass for unparseable output
+    const fixed = await callLLM([{role:'system',content:AI_SYS},{role:'user',content:userPrompt},
+      {role:'assistant',content:raw},{role:'user',content:'That was not valid JSON. Reply with ONLY the corrected JSON object.'}]);
+    wf = extractJson(fixed);
+  }
+  let v = validateWorkflow(wf);
+  if(!v.ok){
+    // ask the model to repair against the specific errors, once
+    try{
+      const fixed = await callLLM([{role:'system',content:AI_SYS},{role:'user',content:userPrompt},
+        {role:'assistant',content:JSON.stringify(wf)},
+        {role:'user',content:'Fix these problems and reply with ONLY the corrected JSON:\n- '+v.errors.join('\n- ')}]);
+      const wf2=extractJson(fixed); const v2=validateWorkflow(wf2);
+      if(v2.ok || v2.errors.length < v.errors.length){ wf=wf2; v=v2; }
+    }catch(e){ /* keep best-effort repair below */ }
+  }
+  return repairWorkflow(wf); // always normalise so it imports
+}
+
+/* Returns {ok, errors[]} — structural check against n8n's import shape */
+function validateWorkflow(wf){
+  const errors=[];
+  if(!wf || typeof wf!=='object') return {ok:false, errors:['Not an object']};
+  if(!Array.isArray(wf.nodes) || !wf.nodes.length) errors.push('No nodes');
+  const names=new Set();
+  (wf.nodes||[]).forEach((n,i)=>{
+    if(!n || typeof n!=='object'){ errors.push('Node '+i+' invalid'); return; }
+    if(!n.type) errors.push('Node '+(n.name||i)+' has no type');
+    if(n.type && !/^n8n-nodes-base\./.test(n.type)) errors.push('Node '+(n.name||i)+' uses non-standard type '+n.type);
+    if(n.name){ if(names.has(n.name)) errors.push('Duplicate node name '+n.name); names.add(n.name); }
+  });
+  const conns=wf.connections||{};
+  Object.keys(conns).forEach(src=>{
+    if(!names.has(src)) errors.push('Connection from unknown node '+src);
+    const mains=((conns[src]||{}).main)||[];
+    mains.forEach(arr=> (arr||[]).forEach(c=>{ if(c&&c.node&&!names.has(c.node)) errors.push('Connection to unknown node '+c.node); }));
+  });
+  const hasTrigger=(wf.nodes||[]).some(n=>/trigger|webhook/i.test((n.type||'')));
+  if((wf.nodes||[]).length && !hasTrigger) errors.push('No trigger node');
+  return {ok:errors.length===0, errors};
+}
+
+/* Make any workflow importable: fill ids/positions/versions, drop dead connections */
+function repairWorkflow(wf){
+  wf=wf||{}; wf.name=wf.name||'AI workflow';
+  wf.nodes=Array.isArray(wf.nodes)?wf.nodes:[];
+  const seen={};
+  wf.nodes.forEach((n,i)=>{
+    if(!n.name){ n.name='Node '+(i+1); }
+    if(seen[n.name]){ n.name=n.name+' '+(++seen[n.name]); } else seen[n.name]=1;
+    if(!n.id) n.id=uuid();
+    if(n.typeVersion==null) n.typeVersion=1;
+    if(!n.parameters||typeof n.parameters!=='object') n.parameters={};
+    if(!Array.isArray(n.position)) n.position=[250+i*220, 300];
+  });
+  const names=new Set(wf.nodes.map(n=>n.name));
+  const conns=(wf.connections&&typeof wf.connections==='object')?wf.connections:{};
+  const clean={};
+  Object.keys(conns).forEach(src=>{
+    if(!names.has(src)) return;
+    const mains=((conns[src]||{}).main)||[];
+    const keptMains=mains.map(arr=>(arr||[]).filter(c=>c&&c.node&&names.has(c.node)));
+    clean[src]={main:keptMains};
+  });
+  wf.connections=clean;
+  if(!wf.settings||typeof wf.settings!=='object') wf.settings={};
   return wf;
 }
 
-/* ---------- Preview + create ---------- */
+/* ============================================================
+   Preview + create
+   ============================================================ */
 function showPreview(title, tag, fieldsHtml, builder){
   const box=$('#buildPreview');
   $('#previewTitle').textContent=title;
   $('#previewTag').textContent=tag;
   $('#previewFields').innerHTML=fieldsHtml||'';
-  $('#previewJson').textContent='(fill the fields, preview updates on create)';
+  $('#previewNotes').innerHTML='';
+  $('#previewJson').textContent='…';
   box.hidden=false;
   box.scrollIntoView({behavior:'smooth',block:'nearest'});
   const fieldEls=$$('#previewFields input');
-  async function refreshJson(){
-    try{ const wf=await builder(fieldEls); $('#previewJson').textContent=JSON.stringify(sanitize(wf),null,2); return wf; }
-    catch(e){ $('#previewJson').textContent='⚠ '+e.message; return null; }
-  }
-  fieldEls.forEach(i=> i.oninput=refreshJson);
-  refreshJson();
-  $('#previewCreate').onclick=async ()=>{
-    const wf=await refreshJson(); if(!wf){ toast('Fix the fields first','err'); return; }
+  let lastWf=null;
+
+  async function refresh(){
     try{
-      const created=await api('/workflows', {method:'POST', body:JSON.stringify(sanitize(wf))});
+      let wf=await builder(fieldEls);
+      wf=repairWorkflow(wf);
+      const v=validateWorkflow(wf);
+      const missing=attachCreds(wf);
+      lastWf=wf;
+      // notes
+      const notes=[];
+      if(!v.ok) notes.push('⚠ '+v.errors.join(' · '));
+      if(missing.length) notes.push('🔑 Needs credential: '+missing.join(', ')+' — create it in Settings → Credentials (OAuth types like gmailOAuth2 are set up in n8n).');
+      $('#previewNotes').innerHTML = notes.length
+        ? '<div class="notes">'+notes.map(esc).join('<br>')+'</div>'
+        : '<div class="notes ok">✓ Looks valid'+(missing.length?'':' — ready to create')+'</div>';
+      $('#previewJson').textContent=JSON.stringify(sanitize(wf),null,2);
+      return wf;
+    }catch(e){ lastWf=null; $('#previewJson').textContent='⚠ '+e.message; $('#previewNotes').innerHTML=''; return null; }
+  }
+  fieldEls.forEach(i=> i.oninput=refresh);
+  refresh();
+
+  $('#previewCreate').onclick=async ()=>{
+    const wf=lastWf || await refresh(); if(!wf){ toast('Fix the fields first','err'); return; }
+    try{
+      await api('/workflows', {method:'POST', body:JSON.stringify(sanitize(wf))});
       toast('Created in n8n ✓','ok');
       box.hidden=true;
       go('flows');
@@ -278,10 +496,10 @@ function showPreview(title, tag, fieldsHtml, builder){
   };
   $('#previewCancel').onclick=()=>{ box.hidden=true; };
 }
-// n8n POST /workflows rejects some read-only keys
+// n8n POST /workflows accepts only these top-level keys
 function sanitize(wf){
   const clean={ name:wf.name||'Workflow', nodes:wf.nodes||[], connections:wf.connections||{}, settings:wf.settings||{} };
-  clean.nodes=clean.nodes.map(n=>{ const m=Object.assign({},n); delete m.webhookId; return m; });
+  clean.nodes=clean.nodes.map(n=>{ const m=Object.assign({},n); delete m.webhookId; delete m.__missing; return m; });
   return clean;
 }
 
@@ -299,11 +517,12 @@ function fillSettings(){
   $('#setBase').value=cfg.base; $('#setKey').value=cfg.key;
   $('#setAiUrl').value=cfg.aiUrl; $('#setAiKey').value=cfg.aiKey; $('#setAiModel').value=cfg.aiModel;
   $('#setTheme').value=cfg.theme; $('#verLine').textContent='Version '+APP_VERSION;
+  renderCredFields(); renderCredList();
 }
 $('#saveConn').onclick=async ()=>{
   cfg.base=$('#setBase').value.trim(); cfg.key=$('#setKey').value.trim(); saveCfg();
   const out=$('#connResult'); out.textContent='Testing…';
-  try{ const r=await api('/workflows?limit=1'); out.style.color='var(--good)'; out.textContent='Connected ✓'; toast('Connected ✓','ok'); }
+  try{ await api('/workflows?limit=1'); out.style.color='var(--good)'; out.textContent='Connected ✓'; toast('Connected ✓','ok'); }
   catch(err){ out.style.color='var(--bad)'; out.textContent=err.message; }
 };
 $('#saveAi').onclick=()=>{
@@ -311,6 +530,9 @@ $('#saveAi').onclick=()=>{
   saveCfg(); toast('AI settings saved','ok');
 };
 $('#setTheme').onchange=()=>{ cfg.theme=$('#setTheme').value; saveCfg(); applyTheme(); };
+
+/* expose pure helpers for debugging/tests */
+window.__kf = { validateWorkflow, repairWorkflow, attachCreds };
 
 /* ---------- boot ---------- */
 applyTheme();

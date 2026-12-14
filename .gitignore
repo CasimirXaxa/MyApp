@@ -3,3 +3,13 @@
 .DS_Store
 node_modules/
 frontend/icons/*.tmp
+
+# Android build outputs & local signing keys (regenerable)
+android/build/
+android/.gradle/
+android/app/build/
+android/debug.keystore
+android/*.keystore
+*.apk
+*.ap_
+*.dex
