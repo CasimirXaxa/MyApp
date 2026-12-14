@@ -8,6 +8,8 @@ frontend/icons/*.tmp
 android/build/
 android/.gradle/
 android/app/build/
+# web UI synced from frontend/ into the APK at build time
+android/app/src/main/assets/
 android/debug.keystore
 android/*.keystore
 *.apk

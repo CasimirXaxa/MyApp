@@ -1,20 +1,37 @@
 # KaryaFlow edge: serve the PWA, proxy API + webhooks to n8n.
-# One origin for the browser → no CORS problems.
+# The web PWA is same-origin (no CORS needed); the bundled Android app loads
+# from file:// and calls this host cross-origin, so /api and /webhook also
+# send permissive CORS headers and answer preflight.
 
 :80 {
 	encode gzip
 
 	# n8n public REST API (used by the KaryaFlow app)
 	handle /api/* {
+		header Access-Control-Allow-Origin "*"
+		header Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+		header Access-Control-Allow-Headers "Content-Type, X-N8N-API-KEY, Authorization"
+		header Access-Control-Max-Age "86400"
+		@preflight method OPTIONS
+		handle @preflight {
+			respond 204
+		}
 		reverse_proxy n8n:5678
 	}
 
 	# Incoming webhooks that trigger workflows
 	handle /webhook* {
+		header Access-Control-Allow-Origin "*"
+		header Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+		header Access-Control-Allow-Headers "Content-Type, X-N8N-API-KEY, Authorization"
+		@preflight_wh method OPTIONS
+		handle @preflight_wh {
+			respond 204
+		}
 		reverse_proxy n8n:5678
 	}
 
-	# Everything else = the static PWA
+	# Everything else = the static PWA (same-origin web app)
 	handle {
 		root * /srv/frontend
 		try_files {path} /index.html

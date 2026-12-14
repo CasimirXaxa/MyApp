@@ -128,9 +128,9 @@ karyaflow/
 │  ├─ styles.css
 │  ├─ manifest.webmanifest
 │  ├─ sw.js
-│  └─ icon.svg / icons
-├─ recipes/                # importable n8n workflow templates
-└─ android/                # WebView APK wrapper (Gradle + no-Gradle build script)
+│  ├─ icon.svg / icons
+│  └─ recipes/             # importable n8n workflow templates (served with the PWA)
+└─ android/                # offline-bundled APK (web UI packed inside; Gradle + no-Gradle build)
 ```
 
 ---
@@ -142,6 +142,12 @@ karyaflow/
 - **In-app WhatsApp credential** — create a WhatsApp Business Cloud credential
   (access token + business account ID) from Settings; recipes auto-link it.
   Google Sheets uses OAuth, so link that one in n8n's editor.
+- **Offline-bundled Android APK** — the whole web UI now ships inside the APK and
+  loads from `file://`, so the app shell works with no server. You set your n8n
+  URL in the app's own Settings; Caddy now sends CORS headers on `/api` and
+  `/webhook` so those cross-origin calls work. See `android/`.
+- **Fix:** `recipes/` moved under `frontend/` so templates are served by Caddy and
+  bundled in the APK (previously they resolved only in the dev server).
 
 ## What's new in v0.2
 
@@ -158,11 +164,12 @@ karyaflow/
 
 ## Roadmap (next)
 
-- [ ] Bundle the PWA inside the APK for an offline shell (Capacitor/TWA) + Play release key.
 - [ ] More recipes (scrape→notify, HTTP polling, multi-step AI flows).
 - [ ] In-app node parameter editing (currently done in n8n's own editor).
+- [ ] Play Store release build (own signing key; HTTPS + TWA option).
 - [x] One-command installer script (`install.sh`).
 - [x] WhatsApp & Google Sheets recipes.
+- [x] Offline-bundled Android APK.
 
 ---
 

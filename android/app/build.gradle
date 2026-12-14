@@ -11,7 +11,7 @@ android {
         minSdk 21
         targetSdk 34
         versionCode 1
-        versionName "0.2.0"
+        versionName "0.3.0"
     }
 
     buildTypes {
@@ -28,3 +28,11 @@ android {
 }
 
 dependencies { }
+
+// Bundle the web UI (../../frontend) into assets/frontend before building,
+// so Android Studio / Gradle builds stay in sync with the PWA source.
+tasks.register('copyWebAssets', Copy) {
+    from file("${rootDir}/../frontend")
+    into layout.projectDirectory.dir('src/main/assets/frontend')
+}
+tasks.named('preBuild') { dependsOn 'copyWebAssets' }

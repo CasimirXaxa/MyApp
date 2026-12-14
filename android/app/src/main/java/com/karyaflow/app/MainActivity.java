@@ -1,36 +1,34 @@
 package com.karyaflow.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.Context;
-import android.content.DialogInterface;
-import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.EditText;
 
 /**
- * KaryaFlow Android shell.
- * A thin WebView that opens the user's self-hosted KaryaFlow URL.
- * DOM storage is enabled so the PWA's localStorage settings persist.
- * No lambdas / Java-8 desugaring, so it builds with the classic dx toolchain.
+ * KaryaFlow offline-bundled Android app.
+ *
+ * The whole web UI ships inside the APK (assets/frontend/) and loads from
+ * file:///android_asset/frontend/index.html — so the app shell works with no
+ * server at all. You point it at your n8n/Caddy host inside the app's own
+ * Settings tab (n8n base URL + API key); those API calls go cross-origin, which
+ * is allowed by enabling universal file access here and by the CORS headers
+ * Caddy adds to /api and /webhook.
+ *
+ * No lambdas / Java-8 desugaring, so it also builds with the classic dx toolchain.
  */
 public class MainActivity extends Activity {
 
     private WebView web;
-    private SharedPreferences prefs;
-    private static final String KEY_URL = "server_url";
+    private static final String INDEX = "file:///android_asset/frontend/index.html";
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        prefs = getSharedPreferences("karyaflow", Context.MODE_PRIVATE);
 
         web = new WebView(this);
         setContentView(web);
@@ -43,58 +41,40 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setMediaPlaybackRequiresUserGesture(false);
 
+        // Bundled page lives on file://; allow it to reach the remote n8n host.
+        s.setAllowFileAccess(true);
+        s.setAllowFileAccessFromFileURLs(true);
+        s.setAllowUniversalAccessFromFileURLs(true);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient());
 
-        String url = prefs.getString(KEY_URL, null);
-        if (url == null || url.length() == 0) {
-            askUrl(true);
+        if (state != null) {
+            web.restoreState(state);
         } else {
-            web.loadUrl(url);
+            web.loadUrl(INDEX);
         }
     }
 
-    private void askUrl(final boolean first) {
-        final EditText input = new EditText(this);
-        input.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
-        input.setHint("http://192.168.1.50:8080");
-        input.setText(prefs.getString(KEY_URL, ""));
-
-        AlertDialog.Builder b = new AlertDialog.Builder(this);
-        b.setTitle("KaryaFlow server URL");
-        b.setMessage("Enter the address where your KaryaFlow app is served (your Caddy/n8n host).");
-        b.setView(input);
-        b.setCancelable(!first);
-        b.setPositiveButton("Save", new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface d, int which) {
-                String u = input.getText().toString().trim();
-                if (u.length() > 0) {
-                    if (!u.startsWith("http://") && !u.startsWith("https://")) {
-                        u = "http://" + u;
-                    }
-                    prefs.edit().putString(KEY_URL, u).apply();
-                    web.loadUrl(u);
-                }
-            }
-        });
-        if (!first) {
-            b.setNegativeButton("Cancel", null);
-        }
-        b.show();
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        if (web != null) web.saveState(out);
     }
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        menu.add(0, 1, 0, "Change server URL");
-        menu.add(0, 2, 0, "Reload");
+        menu.add(0, 1, 0, "Reload");
+        menu.add(0, 2, 0, "Home");
         return true;
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
-        if (id == 1) { askUrl(false); return true; }
-        if (id == 2) { if (web != null) web.reload(); return true; }
+        if (id == 1) { if (web != null) web.reload(); return true; }
+        if (id == 2) { if (web != null) web.loadUrl(INDEX); return true; }
         return super.onOptionsItemSelected(item);
     }
 

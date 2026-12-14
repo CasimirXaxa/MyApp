@@ -21,10 +21,19 @@ SRC="$HERE/app/src/main"
 OUT="$HERE/build"
 rm -rf "$OUT"; mkdir -p "$OUT/gen" "$OUT/classes"
 
+echo "==> 0/6 bundling web assets"
+WEB_SRC="$HERE/../frontend"
+[ -d "$WEB_SRC" ] || { echo "frontend/ not found at $WEB_SRC"; exit 1; }
+ASSETS="$SRC/assets"
+rm -rf "$ASSETS"; mkdir -p "$ASSETS/frontend"
+cp -R "$WEB_SRC/." "$ASSETS/frontend/"
+echo "    bundled $(find "$ASSETS/frontend" -type f | wc -l) files"
+
 echo "==> 1/6 packaging resources"
 "$AAPT" package -f -m \
   -M "$SRC/AndroidManifest.xml" \
   -S "$SRC/res" \
+  -A "$ASSETS" \
   -I "$ANDROID_JAR" \
   -J "$OUT/gen" \
   -F "$OUT/app-res.apk"
