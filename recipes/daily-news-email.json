@@ -1,0 +1,45 @@
+{
+  "name": "Daily digest email",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [ { "field": "cronExpression", "expression": "{{CRON}}" } ] }
+      },
+      "id": "c3d4e5f6-0003-0003-0003-000000000001",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [ 220, 300 ]
+    },
+    {
+      "parameters": {
+        "url": "{{FEED_URL}}",
+        "options": {}
+      },
+      "id": "c3d4e5f6-0003-0003-0003-000000000002",
+      "name": "Fetch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [ 440, 300 ]
+    },
+    {
+      "parameters": {
+        "sendTo": "{{TO}}",
+        "subject": "{{SUBJECT}}",
+        "emailType": "text",
+        "message": "=Your digest:\n\n{{ $json.data || $json.body || JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "c3d4e5f6-0003-0003-0003-000000000003",
+      "name": "Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [ 660, 300 ]
+    }
+  ],
+  "connections": {
+    "Schedule": { "main": [ [ { "node": "Fetch", "type": "main", "index": 0 } ] ] },
+    "Fetch": { "main": [ [ { "node": "Gmail", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": {}
+}

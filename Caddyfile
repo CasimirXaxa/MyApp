@@ -1,0 +1,23 @@
+# KaryaFlow edge: serve the PWA, proxy API + webhooks to n8n.
+# One origin for the browser → no CORS problems.
+
+:80 {
+	encode gzip
+
+	# n8n public REST API (used by the KaryaFlow app)
+	handle /api/* {
+		reverse_proxy n8n:5678
+	}
+
+	# Incoming webhooks that trigger workflows
+	handle /webhook* {
+		reverse_proxy n8n:5678
+	}
+
+	# Everything else = the static PWA
+	handle {
+		root * /srv/frontend
+		try_files {path} /index.html
+		file_server
+	}
+}

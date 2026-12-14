@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<title>KaryaFlow</title>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">⚡</span>
+      <span class="name">KaryaFlow</span>
+    </div>
+    <button id="refreshBtn" class="icon-btn" title="Refresh" aria-label="Refresh">⟳</button>
+  </header>
+
+  <main>
+    <!-- FLOWS -->
+    <section class="view active" id="view-flows">
+      <div class="statusbar" id="connStatus">Not connected — add your n8n API key in Settings.</div>
+      <div class="list" id="flowsList"></div>
+      <div class="empty" id="flowsEmpty" hidden>
+        <p>No workflows yet.</p>
+        <button class="primary" data-goto="build">+ Build your first flow</button>
+      </div>
+    </section>
+
+    <!-- RUNS -->
+    <section class="view" id="view-runs">
+      <div class="list" id="runsList"></div>
+      <div class="empty" id="runsEmpty" hidden><p>No runs recorded yet.</p></div>
+    </section>
+
+    <!-- BUILD -->
+    <section class="view" id="view-build">
+      <div class="seg">
+        <button class="seg-btn active" data-mode="recipes">Recipes</button>
+        <button class="seg-btn" data-mode="ai">AI builder</button>
+      </div>
+
+      <div class="build-pane" id="pane-recipes">
+        <p class="hint">Pick a ready-made automation. Fill the blanks, and it's created in n8n.</p>
+        <div class="list" id="recipeList"></div>
+      </div>
+
+      <div class="build-pane" id="pane-ai" hidden>
+        <p class="hint">Describe what you want to automate in plain words. The AI turns it into a workflow for you to review.</p>
+        <textarea id="aiPrompt" rows="4" placeholder="e.g. Every morning at 8am, fetch top news headlines and email them to me."></textarea>
+        <button class="primary" id="aiGenerate">Generate workflow</button>
+        <p class="hint ai-note" id="aiNote"></p>
+      </div>
+
+      <div class="preview" id="buildPreview" hidden>
+        <div class="preview-head">
+          <strong id="previewTitle">Review workflow</strong>
+          <span class="tag" id="previewTag"></span>
+        </div>
+        <div class="fields" id="previewFields"></div>
+        <pre class="json" id="previewJson"></pre>
+        <div class="row">
+          <button class="ghost" id="previewCancel">Cancel</button>
+          <button class="primary" id="previewCreate">Create in n8n</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="view-settings">
+      <div class="card">
+        <h3>Connection</h3>
+        <label>n8n base URL <small>(blank = same site)</small>
+          <input id="setBase" type="text" placeholder="(leave blank)" autocomplete="off">
+        </label>
+        <label>n8n API key
+          <input id="setKey" type="password" placeholder="n8n_api_..." autocomplete="off">
+        </label>
+        <button class="primary" id="saveConn">Save & test</button>
+        <p class="hint" id="connResult"></p>
+      </div>
+
+      <div class="card">
+        <h3>AI builder (optional)</h3>
+        <p class="hint">Any OpenAI-compatible chat endpoint. Use a local model (Ollama / LM Studio) for free, private generation.</p>
+        <label>Endpoint URL
+          <input id="setAiUrl" type="text" placeholder="http://localhost:11434/v1/chat/completions" autocomplete="off">
+        </label>
+        <label>API key <small>(blank for local)</small>
+          <input id="setAiKey" type="password" placeholder="sk-... (optional)" autocomplete="off">
+        </label>
+        <label>Model
+          <input id="setAiModel" type="text" placeholder="llama3.1 / gpt-4o-mini / ..." autocomplete="off">
+        </label>
+        <button class="primary" id="saveAi">Save AI settings</button>
+      </div>
+
+      <div class="card">
+        <h3>Appearance</h3>
+        <label class="switch-row">Theme
+          <select id="setTheme">
+            <option value="auto">Auto</option>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="card about">
+        <h3>About</h3>
+        <p>KaryaFlow — your own free, self-hosted AI automation app. Engine: n8n (open source). Built for personal, non-commercial use. Not affiliated with any commercial app.</p>
+        <p class="hint" id="verLine"></p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab active" data-view="flows"><span>🧩</span>Flows</button>
+    <button class="tab" data-view="runs"><span>▶</span>Runs</button>
+    <button class="tab" data-view="build"><span>✨</span>Build</button>
+    <button class="tab" data-view="settings"><span>⚙</span>Settings</button>
+  </nav>
+
+  <div id="toast" class="toast" hidden></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+# KaryaFlow
+
+**Your own free, self-hosted AI workflow automation app.** An original, open
+re-imagining of the kind of experience apps like *Impresiv* offer — a clean,
+mobile-first interface for building and running automations — but **free, with
+no subscription and no feature gating**, because it runs entirely on tooling
+*you* own.
+
+> _KaryaFlow_ (karya = "work / creation") is a placeholder name — rename it
+> freely. This project is **not affiliated with, and contains no code or assets
+> from, Impresiv or PT Wadah Inovasi Teknologi.** It is an independent
+> implementation built for personal, non-commercial use.
+
+---
+
+## How it works
+
+KaryaFlow is two parts:
+
+1. **Engine — [n8n](https://n8n.io) (self-hosted, open source).**
+   This is where workflows actually run: 400+ integrations, AI-agent nodes,
+   webhook / schedule / polling triggers, the lot. Self-hosting it is what makes
+   "all features, no subscription" true — there is no paid tier to unlock.
+
+2. **App — a mobile-first PWA (this repo's `frontend/`).**
+   An installable web app (add-to-home-screen) that talks to n8n's REST API to
+   list, start/stop and monitor your automations, and to build new ones from
+   plain-language prompts or ready-made recipes.
+
+```
+            ┌──────────── your phone / browser ────────────┐
+            │   KaryaFlow PWA  (frontend/, installable)     │
+            └───────────────┬───────────────────────────────┘
+                            │  same-origin /api/v1, /webhook
+            ┌───────────────▼───────────────┐
+            │   Caddy  (serves PWA + proxy)  │
+            └───────────────┬───────────────┘
+                            │
+            ┌───────────────▼───────────────┐
+            │   n8n  (the automation engine) │
+            └────────────────────────────────┘
+```
+
+Caddy serves the PWA **and** reverse-proxies `/api/*` and `/webhook/*` to n8n,
+so everything is one origin — no CORS headaches, one URL to open.
+
+---
+
+## Why an always-on backend?
+
+Unlike a single offline HTML tool, an automation app has to *wait* for things —
+a schedule to tick, a webhook to fire, an inbox to poll. That needs a small
+server that's always running. Cheapest options:
+
+- A **home mini-server / old laptop / Raspberry Pi** on your LAN.
+- A **small VPS** (~₹300–500/month) — e.g. any provider's smallest instance.
+- A **free cloud tier** that supports Docker.
+
+You only need Docker + Docker Compose on it.
+
+---
+
+## Run it
+
+```bash
+cd karyaflow
+cp .env.example .env          # then edit .env: set a strong N8N_ENCRYPTION_KEY and login
+docker compose up -d
+```
+
+Then:
+
+1. Open **n8n** at `http://<host>:5678`, finish the owner setup, and create an
+   API key in **Settings → n8n API**.
+2. Open the **KaryaFlow app** at `http://<host>:8080`.
+3. Go to **Settings** in the app, paste the n8n API key (leave the base URL
+   blank — it uses the same origin), and save.
+4. **Flows** lists your workflows; **Build** creates new ones from a prompt or a
+   recipe; **Runs** shows recent executions.
+
+> First run: n8n needs a minute to initialise its database.
+
+---
+
+## The "AI Magic Builder"
+
+The **Build** tab has two engines:
+
+- **Recipes** (always on, no key needed) — pick a ready-made template (see
+  `recipes/`), fill the blanks, and it's created in n8n.
+- **AI** (optional) — point it at any OpenAI-compatible chat endpoint in
+  Settings (your own API key, or a *local* model via Ollama / LM Studio for
+  truly $0). KaryaFlow asks it to turn your sentence into an n8n workflow, shows
+  you the JSON to review, and creates it on confirm.
+
+Using a local model keeps the whole thing free and private.
+
+---
+
+## Repo layout
+
+```
+karyaflow/
+├─ README.md
+├─ LICENSE
+├─ docker-compose.yml      # n8n + caddy
+├─ Caddyfile               # serves PWA, proxies /api + /webhook to n8n
+├─ .env.example
+├─ frontend/               # the installable PWA
+│  ├─ index.html
+│  ├─ app.js
+│  ├─ styles.css
+│  ├─ manifest.webmanifest
+│  ├─ sw.js
+│  └─ icon.svg / icons
+└─ recipes/                # importable n8n workflow templates
+```
+
+---
+
+## Roadmap (next iterations)
+
+- [ ] LLM workflow generation hardening (schema validation, repair loop).
+- [ ] More recipes (WhatsApp, Telegram bot, RSS→social, Sheets logging, scrape→notify).
+- [ ] In-app node/credential editing (currently done in n8n's own editor).
+- [ ] Optional Android APK wrapper around the PWA.
+- [ ] One-command installer script.
+
+---
+
+## Legal & scope
+
+Built for **personal, non-commercial** use. n8n is governed by its own
+[Sustainable Use License](https://docs.n8n.io/sustainable-use-license/) — review
+it before any non-personal use. KaryaFlow's own code is under the LICENSE in
+this folder. No part of any third-party commercial app has been copied.
