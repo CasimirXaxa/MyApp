@@ -135,6 +135,17 @@ karyaflow/
 
 ---
 
+## What's new in v0.4
+
+- **15 recipes** — added scrape→notify and multi-step AI flows:
+  **Scrape page → Telegram** (CSS selector), **Keyword watch → Telegram**
+  (alert when a page contains a word), **AI summary → Telegram** (fetch →
+  summarize → send), and **AI Telegram assistant** (a chatbot: every message
+  answered by your AI model).
+- The AI recipes call any **OpenAI-compatible endpoint** over HTTP — your own key
+  (via an in-app HTTP Header Auth credential) or a **local Ollama/LM Studio** for
+  free. Recipes now support explicit per-node credential links.
+
 ## What's new in v0.3
 
 - **11 recipes** — added **Scheduled WhatsApp message**, **Webhook → WhatsApp alert**,
@@ -164,12 +175,12 @@ karyaflow/
 
 ## Roadmap (next)
 
-- [ ] More recipes (scrape→notify, HTTP polling, multi-step AI flows).
 - [ ] In-app node parameter editing (currently done in n8n's own editor).
 - [ ] Play Store release build (own signing key; HTTPS + TWA option).
 - [x] One-command installer script (`install.sh`).
 - [x] WhatsApp & Google Sheets recipes.
 - [x] Offline-bundled Android APK.
+- [x] scrape→notify & multi-step AI recipes.
 
 ---
 

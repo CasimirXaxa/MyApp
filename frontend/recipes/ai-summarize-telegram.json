@@ -1,0 +1,61 @@
+{
+  "name": "AI summary to Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [ { "field": "cronExpression", "expression": "{{CRON}}" } ] }
+      },
+      "id": "b4c5d6e7-0014-0014-0014-000000000001",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [ 200, 300 ]
+    },
+    {
+      "parameters": {
+        "url": "{{URL}}",
+        "options": { "response": { "response": { "responseFormat": "text", "outputPropertyName": "data" } } }
+      },
+      "id": "b4c5d6e7-0014-0014-0014-000000000002",
+      "name": "Fetch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [ 400, 300 ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{AI_URL}}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ model: '{{AI_MODEL}}', messages: [ { role: 'system', content: 'Summarize the following in 5 concise bullet points.' }, { role: 'user', content: String($json.data || JSON.stringify($json)).slice(0, 8000) } ] }) }}",
+        "options": {}
+      },
+      "id": "b4c5d6e7-0014-0014-0014-000000000003",
+      "name": "Call AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [ 600, 300 ]
+    },
+    {
+      "parameters": {
+        "chatId": "{{CHAT_ID}}",
+        "text": "=🧠 {{ $json.choices[0].message.content }}",
+        "additionalFields": {}
+      },
+      "id": "b4c5d6e7-0014-0014-0014-000000000004",
+      "name": "Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [ 820, 300 ]
+    }
+  ],
+  "connections": {
+    "Schedule": { "main": [ [ { "node": "Fetch", "type": "main", "index": 0 } ] ] },
+    "Fetch": { "main": [ [ { "node": "Call AI", "type": "main", "index": 0 } ] ] },
+    "Call AI": { "main": [ [ { "node": "Telegram", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": {}
+}

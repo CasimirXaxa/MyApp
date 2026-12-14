@@ -3,7 +3,7 @@
 'use strict';
 
 const LS = 'karyaflow.cfg.v1';
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '0.4.0';
 
 const cfg = loadCfg();
 function loadCfg(){
@@ -263,6 +263,17 @@ function findCred(type){ return (cfg.creds||[]).find(c=>c.type===type); }
 // Attach known credentials to nodes that need them; return list of missing types.
 function attachCreds(wf){
   const missing=new Set();
+  const byName=nm=>(wf.nodes||[]).find(x=>x.name===nm);
+  // explicit per-recipe mappings (e.g. httpHeaderAuth on an "Call AI" node)
+  (wf.__extraCreds||[]).forEach(req=>{
+    const c=findCred(req.type);
+    (req.nodes||[]).forEach(nm=>{
+      const n=byName(nm); if(!n) return;
+      if(c){ n.credentials=n.credentials||{}; n.credentials[req.type]={id:c.id, name:c.name}; }
+      else missing.add(req.type);
+    });
+  });
+  // type-based inference for the rest
   (wf.nodes||[]).forEach(n=>{
     const suffix=(n.type||'').split('.').pop();
     const credType=NODE_CRED_TYPE[suffix];
@@ -330,7 +341,32 @@ const RECIPES=[
     title:'New Sheet row → Telegram', desc:'When a row is added to a sheet, send it to Telegram. Needs Google Sheets (OAuth, in n8n) + a Telegram credential.',
     fields:[ {token:'SHEET_ID', label:'Spreadsheet ID', def:''},
              {token:'SHEET_NAME', label:'Tab / sheet name', def:'Sheet1'},
-             {token:'CHAT_ID', label:'Telegram chat ID', def:'123456789'} ]}
+             {token:'CHAT_ID', label:'Telegram chat ID', def:'123456789'} ]},
+  { id:'scrape-to-telegram', file:'recipes/scrape-to-telegram.json',
+    title:'Scrape page → Telegram', desc:'On a schedule, fetch a page, pull one element by CSS selector, and send it to Telegram. Needs a Telegram credential.',
+    fields:[ {token:'CRON', label:'Schedule (cron)', def:'0 9 * * *'},
+             {token:'URL', label:'Page URL', def:'https://example.com'},
+             {token:'SELECTOR', label:'CSS selector', def:'h1', hint:'e.g. .price, h1, #status'},
+             {token:'CHAT_ID', label:'Telegram chat ID', def:'123456789'} ]},
+  { id:'keyword-watch-telegram', file:'recipes/keyword-watch-telegram.json',
+    title:'Keyword watch → Telegram', desc:'Check a page on a schedule and alert on Telegram when it contains a keyword (e.g. "in stock"). Needs a Telegram credential.',
+    fields:[ {token:'CRON', label:'Schedule (cron)', def:'*/30 * * * *'},
+             {token:'URL', label:'Page URL', def:'https://example.com'},
+             {token:'KEYWORD', label:'Keyword to watch for', def:'in stock'},
+             {token:'CHAT_ID', label:'Telegram chat ID', def:'123456789'} ]},
+  { id:'ai-summarize-telegram', file:'recipes/ai-summarize-telegram.json',
+    title:'AI summary → Telegram', desc:'Fetch a page/feed, summarize it with AI, send the summary to Telegram. Needs a Telegram + an HTTP Header Auth credential (your AI key; local models can skip auth in n8n).',
+    creds:[ {type:'httpHeaderAuth', nodes:['Call AI']} ],
+    fields:[ {token:'CRON', label:'Schedule (cron)', def:'0 8 * * *'},
+             {token:'URL', label:'Source URL', def:'https://hnrss.org/frontpage'},
+             {token:'AI_URL', label:'AI endpoint', def:'https://api.openai.com/v1/chat/completions', hint:'or a local Ollama/LM Studio URL'},
+             {token:'AI_MODEL', label:'Model', def:'gpt-4o-mini'},
+             {token:'CHAT_ID', label:'Telegram chat ID', def:'123456789'} ]},
+  { id:'ai-telegram-assistant', file:'recipes/ai-telegram-assistant.json',
+    title:'AI Telegram assistant', desc:'An AI chatbot: every Telegram message is answered by your AI model. Needs a Telegram + an HTTP Header Auth credential.',
+    creds:[ {type:'httpHeaderAuth', nodes:['Call AI']} ],
+    fields:[ {token:'AI_URL', label:'AI endpoint', def:'https://api.openai.com/v1/chat/completions', hint:'or a local Ollama/LM Studio URL'},
+             {token:'AI_MODEL', label:'Model', def:'gpt-4o-mini'} ]}
 ];
 let recipesReady=false;
 function ensureRecipes(){
@@ -356,6 +392,7 @@ function openRecipe(r){
     });
     const wf=JSON.parse(txt);
     wf.name = r.title+' — '+new Date().toLocaleDateString();
+    if(r.creds) wf.__extraCreds = r.creds;
     return wf;
   });
 }

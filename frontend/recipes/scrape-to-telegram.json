@@ -1,0 +1,57 @@
+{
+  "name": "Scrape page to Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [ { "field": "cronExpression", "expression": "{{CRON}}" } ] }
+      },
+      "id": "f2a3b4c5-0012-0012-0012-000000000001",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [ 220, 300 ]
+    },
+    {
+      "parameters": {
+        "url": "{{URL}}",
+        "options": { "response": { "response": { "responseFormat": "text", "outputPropertyName": "data" } } }
+      },
+      "id": "f2a3b4c5-0012-0012-0012-000000000002",
+      "name": "Fetch page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [ 440, 300 ]
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "dataPropertyName": "data",
+        "extractionValues": { "values": [ { "key": "result", "cssSelector": "{{SELECTOR}}", "returnValue": "text" } ] },
+        "options": {}
+      },
+      "id": "f2a3b4c5-0012-0012-0012-000000000003",
+      "name": "Extract",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [ 660, 300 ]
+    },
+    {
+      "parameters": {
+        "chatId": "{{CHAT_ID}}",
+        "text": "=🔎 {{ $json.result }}",
+        "additionalFields": {}
+      },
+      "id": "f2a3b4c5-0012-0012-0012-000000000004",
+      "name": "Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [ 880, 300 ]
+    }
+  ],
+  "connections": {
+    "Schedule": { "main": [ [ { "node": "Fetch page", "type": "main", "index": 0 } ] ] },
+    "Fetch page": { "main": [ [ { "node": "Extract", "type": "main", "index": 0 } ] ] },
+    "Extract": { "main": [ [ { "node": "Telegram", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": {}
+}
