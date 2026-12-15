@@ -3,7 +3,7 @@
 'use strict';
 
 const LS = 'karyaflow.cfg.v1';
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.5.0';
 
 const cfg = loadCfg();
 function loadCfg(){
@@ -113,9 +113,12 @@ function renderFlow(f){
       '<button class="toggle'+(f.active?' on':'')+'" title="Active" aria-label="Toggle active"></button>'+
     '</div>'+
     '<div class="flow-actions">'+
+      '<button class="mini" data-edit>✎ Edit</button>'+
       (trig==='webhook'?'<button class="mini" data-run>▶ Run</button>':'')+
       '<button class="mini bad" data-del>Delete</button>'+
     '</div>';
+  card.querySelector('.flow-name').onclick=()=>openFlowDetail(f);
+  card.querySelector('[data-edit]').onclick=()=>openFlowDetail(f);
   card.querySelector('.toggle').onclick = async (ev)=>{
     const btn=ev.currentTarget, want=!f.active;
     btn.classList.toggle('on', want);
@@ -137,6 +140,70 @@ function runWebhook(f){
   if(!path){ toast('No webhook path found','err'); return; }
   const url=apiBase()+'/webhook/'+path;
   fetch(url).then(()=>toast('Webhook called','ok')).catch(()=>toast('Could not reach webhook','err'));
+}
+
+/* ---------- Flow detail: edit node parameters in-app ---------- */
+let detailWf=null;
+// top-level scalar params a user can safely edit (skip nested objects/arrays)
+function extractEditableParams(node){
+  const out=[]; const p=(node&&node.parameters)||{};
+  Object.keys(p).forEach(k=>{
+    const v=p[k], t=typeof v;
+    if(t==='string'||t==='number'||t==='boolean') out.push({key:k, value:v, type:t});
+  });
+  return out;
+}
+function applyParamEdits(wf, edits){
+  (edits||[]).forEach(e=>{
+    let v=e.value;
+    if(e.type==='number') v=Number(v);
+    else if(e.type==='boolean') v=/^(true|1|yes|on)$/i.test(String(v));
+    const n=wf.nodes && wf.nodes[e.ni];
+    if(n){ n.parameters=n.parameters||{}; n.parameters[e.key]=v; }
+  });
+  return wf;
+}
+async function openFlowDetail(f){
+  const modal=$('#flowDetail');
+  $('#fdName').value=f.name||'';
+  $('#fdNodes').innerHTML='<div class="skel"></div>';
+  modal.hidden=false;
+  try{ detailWf = await api('/workflows/'+f.id); }
+  catch(e){ detailWf=f; toast(e.message,'err'); }
+  renderDetailNodes(detailWf);
+}
+function renderDetailNodes(wf){
+  const box=$('#fdNodes'); box.innerHTML='';
+  (wf.nodes||[]).forEach((n,ni)=>{
+    const params=extractEditableParams(n);
+    const sec=el('div','fd-node');
+    let html='<div class="fd-node-h">'+esc(n.name||('Node '+(ni+1)))+' <span class="tag">'+esc((n.type||'').split('.').pop())+'</span></div>';
+    if(!params.length){ html+='<div class="hint">No simple fields — edit this node in n8n.</div>'; }
+    params.forEach(p=>{
+      const big = p.type==='string' && String(p.value).length>40;
+      const field = big
+        ? '<textarea data-ni="'+ni+'" data-key="'+esc(p.key)+'" data-type="'+p.type+'" rows="2">'+esc(p.value)+'</textarea>'
+        : '<input data-ni="'+ni+'" data-key="'+esc(p.key)+'" data-type="'+p.type+'" value="'+esc(p.value)+'">';
+      html+='<label>'+esc(p.key)+field+'</label>';
+    });
+    sec.innerHTML=html; box.appendChild(sec);
+  });
+}
+function collectDomEdits(){
+  return $$('#fdNodes [data-ni]').map(inp=>({ ni:+inp.dataset.ni, key:inp.dataset.key, type:inp.dataset.type, value:inp.value }));
+}
+function wireFlowDetail(){
+  const close=()=>{ $('#flowDetail').hidden=true; detailWf=null; };
+  $('#fdClose').onclick=close; $('#fdCancel').onclick=close;
+  $('#fdSave').onclick=async ()=>{
+    if(!detailWf){ return; }
+    applyParamEdits(detailWf, collectDomEdits());
+    detailWf.name=$('#fdName').value.trim()||detailWf.name;
+    try{
+      await api('/workflows/'+detailWf.id, {method:'PUT', body:JSON.stringify(sanitize(detailWf))});
+      toast('Saved ✓','ok'); close(); loadFlows();
+    }catch(err){ toast(err.message,'err'); }
+  };
 }
 
 /* ---------- Runs ---------- */
@@ -594,11 +661,12 @@ $('#saveAi').onclick=()=>{
 $('#setTheme').onchange=()=>{ cfg.theme=$('#setTheme').value; saveCfg(); applyTheme(); };
 
 /* expose pure helpers for debugging/tests */
-window.__kf = { validateWorkflow, repairWorkflow, attachCreds };
+window.__kf = { validateWorkflow, repairWorkflow, attachCreds, extractEditableParams, applyParamEdits, renderDetailNodes, collectDomEdits };
 
 /* ---------- boot ---------- */
 applyTheme();
 fillSettings();
+wireFlowDetail();
 go('flows');
 
 if('serviceWorker' in navigator){

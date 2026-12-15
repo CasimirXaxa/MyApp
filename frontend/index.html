@@ -153,6 +153,23 @@
   </nav>
 
   <div id="toast" class="toast" hidden></div>
+
+  <!-- Flow detail / in-app node editor -->
+  <div id="flowDetail" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <strong>Edit workflow</strong>
+        <button class="icon-btn" id="fdClose" aria-label="Close">✕</button>
+      </div>
+      <label class="fd-name-l">Name<input id="fdName" autocomplete="off"></label>
+      <div id="fdNodes" class="fd-nodes"></div>
+      <p class="hint">Only simple text / number fields are shown. Credentials, node wiring and complex settings stay in n8n's editor.</p>
+      <div class="row">
+        <button class="ghost" id="fdCancel">Cancel</button>
+        <button class="primary" id="fdSave">Save to n8n</button>
+      </div>
+    </div>
+  </div>
 </div>
 <script src="app.js"></script>
 </body>

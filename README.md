@@ -135,6 +135,13 @@ karyaflow/
 
 ---
 
+## What's new in v0.5
+
+- **In-app node editing** — tap any flow (or its ✎ Edit) to open a bottom-sheet
+  editor: rename it and change each node's simple text/number fields (URL, cron,
+  message, chatId, …), then **Save to n8n** (PUT). Nested objects, credentials and
+  wiring still open in n8n's editor — the sheet says so per node.
+
 ## What's new in v0.4
 
 - **15 recipes** — added scrape→notify and multi-step AI flows:
@@ -175,12 +182,12 @@ karyaflow/
 
 ## Roadmap (next)
 
-- [ ] In-app node parameter editing (currently done in n8n's own editor).
 - [ ] Play Store release build (own signing key; HTTPS + TWA option).
 - [x] One-command installer script (`install.sh`).
 - [x] WhatsApp & Google Sheets recipes.
 - [x] Offline-bundled Android APK.
 - [x] scrape→notify & multi-step AI recipes.
+- [x] In-app node parameter editing.
 
 ---
 
