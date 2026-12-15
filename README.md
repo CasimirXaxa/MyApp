@@ -143,6 +143,8 @@ karyaflow/
 - **Dashboard stats** — Flows / Active / Recent runs / Failed tiles on the Flows tab.
 - **Duplicate, Export & Import** — ⧉ Copy a flow, ↓ Export its JSON, or ⬆ Import a
   workflow JSON from the Build tab.
+- **Backup / restore settings** — export your connection, credentials list and
+  preferences as JSON and restore them on another device (Settings → Backup).
 
 ## What's new in v0.6
 

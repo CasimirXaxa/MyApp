@@ -3,7 +3,7 @@
 'use strict';
 
 const LS = 'karyaflow.cfg.v1';
-const APP_VERSION = '0.8.0';
+const APP_VERSION = '0.9.0';
 
 const cfg = loadCfg();
 function loadCfg(){
@@ -698,28 +698,47 @@ function sanitize(wf){
   return clean;
 }
 
-/* ---------- JSON import / export ---------- */
-function openJsonModal(title, text, editable){
+/* ---------- JSON import / export (shared modal) ---------- */
+let jmCreateFn=null;
+function openJsonModal(title, text, onCreate, createLabel){
   $('#jmTitle').textContent=title;
-  const ta=$('#jmText'); ta.value=text||''; ta.readOnly=!editable;
-  ta.placeholder=editable?'Paste an n8n workflow JSON here…':'';
-  $('#jmCreate').hidden=!editable;
+  const ta=$('#jmText'); ta.value=text||''; ta.readOnly=!onCreate;
+  ta.placeholder=onCreate?'Paste JSON here…':'';
+  $('#jmCreate').hidden=!onCreate; $('#jmCreate').textContent=createLabel||'Create in n8n';
+  jmCreateFn=onCreate||null;
   $('#jsonModal').hidden=false;
 }
+function closeJsonModal(){ $('#jsonModal').hidden=true; jmCreateFn=null; }
 function wireJsonModal(){
-  $('#jmClose').onclick=()=>{ $('#jsonModal').hidden=true; };
+  $('#jmClose').onclick=closeJsonModal;
   $('#jmCopy').onclick=async ()=>{
     const t=$('#jmText').value;
     try{ await navigator.clipboard.writeText(t); toast('Copied','ok'); }
     catch(e){ try{ $('#jmText').select(); document.execCommand('copy'); toast('Copied','ok'); }catch(_){ toast('Select the text and copy'); } }
   };
-  $('#jmCreate').onclick=async ()=>{
-    let wf; try{ wf=JSON.parse($('#jmText').value); }catch(e){ toast('Invalid JSON','err'); return; }
-    wf=repairWorkflow(wf);
-    try{ await api('/workflows', {method:'POST', body:JSON.stringify(sanitize(wf))}); toast('Imported ✓','ok'); $('#jsonModal').hidden=true; go('flows'); }
-    catch(err){ toast(err.message,'err'); }
-  };
-  const ib=$('#importBtn'); if(ib) ib.onclick=()=>openJsonModal('Import workflow JSON','',true);
+  $('#jmCreate').onclick=()=>{ if(jmCreateFn) jmCreateFn($('#jmText').value); };
+  const ib=$('#importBtn'); if(ib) ib.onclick=()=>openJsonModal('Import workflow JSON','', importWorkflowJson);
+}
+async function importWorkflowJson(text){
+  let wf; try{ wf=JSON.parse(text); }catch(e){ toast('Invalid JSON','err'); return; }
+  wf=repairWorkflow(wf);
+  try{ await api('/workflows', {method:'POST', body:JSON.stringify(sanitize(wf))}); toast('Imported ✓','ok'); closeJsonModal(); go('flows'); }
+  catch(err){ toast(err.message,'err'); }
+}
+
+/* ---------- Backup / restore app settings ---------- */
+function exportSettings(){
+  openJsonModal('Backup settings  (contains your API keys — keep it private)', JSON.stringify(cfg,null,2), null);
+}
+function importSettings(){
+  openJsonModal('Restore settings', '', (text)=>{
+    let obj; try{ obj=JSON.parse(text); }catch(e){ toast('Invalid JSON','err'); return; }
+    if(!obj || typeof obj!=='object'){ toast('Not a settings object','err'); return; }
+    Object.assign(cfg, defaults(), obj); saveCfg();
+    closeJsonModal(); applyTheme(); fillSettings();
+    if(cfg.notifyFail) startFailPoll(); else stopFailPoll();
+    toast('Settings restored ✓','ok'); go('flows');
+  }, 'Restore');
 }
 
 /* ---------- Build mode toggle ---------- */
@@ -759,6 +778,8 @@ $('#setNotify').onchange=async ()=>{
 };
 const _runsFilterBtn=$('#runsErrOnly');
 if(_runsFilterBtn) _runsFilterBtn.onclick=()=>{ runsErrOnly=!runsErrOnly; loadRuns(); };
+if($('#exportSet')) $('#exportSet').onclick=exportSettings;
+if($('#importSet')) $('#importSet').onclick=importSettings;
 
 /* expose pure helpers for debugging/tests */
 window.__kf = { validateWorkflow, repairWorkflow, attachCreds, extractEditableParams, applyParamEdits, renderDetailNodes, collectDomEdits };
