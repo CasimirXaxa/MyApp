@@ -3,7 +3,7 @@
 'use strict';
 
 const LS = 'karyaflow.cfg.v1';
-const APP_VERSION = '0.6.0';
+const APP_VERSION = '0.7.0';
 
 const cfg = loadCfg();
 function loadCfg(){
@@ -11,7 +11,7 @@ function loadCfg(){
   catch(e){ return defaults(); }
 }
 function defaults(){
-  return { base:'', key:'', aiUrl:'', aiKey:'', aiModel:'', theme:'auto', creds:[] };
+  return { base:'', key:'', aiUrl:'', aiKey:'', aiModel:'', theme:'auto', creds:[], notifyFail:false, lastErrId:0 };
 }
 function saveCfg(){ try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch(e){} }
 
@@ -209,16 +209,18 @@ function wireFlowDetail(){
 }
 
 /* ---------- Runs ---------- */
+let runsErrOnly=false;
 async function loadRuns(){
   const list=$('#runsList'), empty=$('#runsEmpty');
   empty.hidden=true;
+  const fbtn=$('#runsErrOnly'); if(fbtn) fbtn.classList.toggle('active', runsErrOnly);
   if(!cfg.key){ list.innerHTML=''; empty.hidden=false; empty.querySelector('p').textContent='Connect in Settings to see runs.'; return; }
   list.innerHTML='<div class="skel"></div><div class="skel"></div>';
   try{
-    const r=await api('/executions?limit=25');
+    const r=await api('/executions?limit=25'+(runsErrOnly?'&status=error':''));
     const runs=(r&&r.data)||[];
     list.innerHTML='';
-    if(!runs.length){ empty.hidden=false; empty.querySelector('p').textContent='No runs recorded yet.'; return; }
+    if(!runs.length){ empty.hidden=false; empty.querySelector('p').textContent=runsErrOnly?'No failed runs. 🎉':'No runs recorded yet.'; return; }
     runs.forEach(x=>{
       const status = x.finished ? (x.status||'success') : (x.status||'running');
       const when = x.startedAt ? new Date(x.startedAt).toLocaleString() : '';
@@ -229,6 +231,35 @@ async function loadRuns(){
       list.appendChild(row);
     });
   }catch(err){ list.innerHTML=''; toast(err.message,'err'); }
+}
+
+/* ---------- Run-failure alerts ---------- */
+let failTimer=null;
+function startFailPoll(){
+  stopFailPoll();
+  if(!cfg.notifyFail || !cfg.key) return;
+  // baseline first, so we don't alert for old failures
+  checkFailures(true);
+  failTimer=setInterval(()=>checkFailures(false), 30000);
+}
+function stopFailPoll(){ if(failTimer){ clearInterval(failTimer); failTimer=null; } }
+async function checkFailures(baseline){
+  try{
+    const r=await api('/executions?status=error&limit=10');
+    const runs=(r&&r.data)||[];
+    let maxId=cfg.lastErrId||0;
+    runs.forEach(x=>{
+      const id=Number(x.id)||0;
+      if(!baseline && cfg.lastErrId && id>cfg.lastErrId) notifyFailure(x);
+      if(id>maxId) maxId=id;
+    });
+    if(maxId!==(cfg.lastErrId||0)){ cfg.lastErrId=maxId; saveCfg(); }
+  }catch(e){ /* silent while polling */ }
+}
+function notifyFailure(x){
+  const name=(x.workflowData&&x.workflowData.name)||('Workflow '+(x.workflowId||''));
+  toast('⚠ Run failed: '+name,'err');
+  try{ if('Notification' in window && Notification.permission==='granted'){ new Notification('KaryaFlow — run failed', { body:name, tag:'kf-fail-'+x.id }); } }catch(e){}
 }
 
 /* ============================================================
@@ -435,7 +466,10 @@ const RECIPES=[
     title:'AI Telegram assistant', desc:'An AI chatbot: every Telegram message is answered by your AI model. Needs a Telegram + an HTTP Header Auth credential.',
     creds:[ {type:'httpHeaderAuth', nodes:['Call AI']} ],
     fields:[ {token:'AI_URL', label:'AI endpoint', def:'https://api.openai.com/v1/chat/completions', hint:'or a local Ollama/LM Studio URL'},
-             {token:'AI_MODEL', label:'Model', def:'gpt-4o-mini'} ]}
+             {token:'AI_MODEL', label:'Model', def:'gpt-4o-mini'} ]},
+  { id:'error-alert-telegram', file:'recipes/error-alert-telegram.json',
+    title:'Failure alerts → Telegram', desc:'Runs inside n8n whenever a workflow fails and messages you on Telegram — works even when this app is closed. After creating, open n8n → each workflow’s Settings → set this as its “Error Workflow”. Needs a Telegram credential.',
+    fields:[ {token:'CHAT_ID', label:'Telegram chat ID', def:'123456789'} ]}
 ];
 let recipesReady=false;
 function ensureRecipes(){
@@ -648,6 +682,7 @@ function fillSettings(){
   $('#setBase').value=cfg.base; $('#setKey').value=cfg.key;
   $('#setAiUrl').value=cfg.aiUrl; $('#setAiKey').value=cfg.aiKey; $('#setAiModel').value=cfg.aiModel;
   $('#setTheme').value=cfg.theme; $('#verLine').textContent='Version '+APP_VERSION;
+  const nb=$('#setNotify'); if(nb) nb.checked=!!cfg.notifyFail;
   renderCredFields(); renderCredList();
 }
 $('#saveConn').onclick=async ()=>{
@@ -661,6 +696,15 @@ $('#saveAi').onclick=()=>{
   saveCfg(); toast('AI settings saved','ok');
 };
 $('#setTheme').onchange=()=>{ cfg.theme=$('#setTheme').value; saveCfg(); applyTheme(); };
+$('#setNotify').onchange=async ()=>{
+  cfg.notifyFail=$('#setNotify').checked; saveCfg();
+  if(cfg.notifyFail){
+    try{ if('Notification' in window && Notification.permission==='default') await Notification.requestPermission(); }catch(e){}
+    startFailPoll(); toast('Failure alerts on','ok');
+  } else { stopFailPoll(); }
+};
+const _runsFilterBtn=$('#runsErrOnly');
+if(_runsFilterBtn) _runsFilterBtn.onclick=()=>{ runsErrOnly=!runsErrOnly; loadRuns(); };
 
 /* expose pure helpers for debugging/tests */
 window.__kf = { validateWorkflow, repairWorkflow, attachCreds, extractEditableParams, applyParamEdits, renderDetailNodes, collectDomEdits };
@@ -670,6 +714,7 @@ applyTheme();
 fillSettings();
 wireFlowDetail();
 go('flows');
+if(cfg.notifyFail) startFailPoll();
 
 if('serviceWorker' in navigator){
   window.addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));

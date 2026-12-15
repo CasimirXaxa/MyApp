@@ -1,0 +1,29 @@
+{
+  "name": "Failure alerts to Telegram",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "d6e7f8a9-0016-0016-0016-000000000001",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [ 240, 300 ]
+    },
+    {
+      "parameters": {
+        "chatId": "{{CHAT_ID}}",
+        "text": "=🚨 Workflow failed: {{ $json.workflow.name }}\nError: {{ $json.execution.error.message }}",
+        "additionalFields": {}
+      },
+      "id": "d6e7f8a9-0016-0016-0016-000000000002",
+      "name": "Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [ 460, 300 ]
+    }
+  ],
+  "connections": {
+    "Error Trigger": { "main": [ [ { "node": "Telegram", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": {}
+}

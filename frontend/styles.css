@@ -74,6 +74,8 @@ button{font-family:inherit}
 .ghost{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 15px;font-weight:600;cursor:pointer}
 .mini{background:var(--surface2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer}
 .mini.bad{color:var(--bad);border-color:rgba(255,107,122,.4)}
+.mini.active{background:var(--brand,#1551b5);background:var(--accent2);color:#06122b;border-color:var(--accent2);font-weight:700}
+.runs-filter{display:flex;justify-content:flex-end;margin:0 0 10px}
 
 .empty{text-align:center;color:var(--muted);padding:40px 10px}
 .empty .primary{margin-top:12px}

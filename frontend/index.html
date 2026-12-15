@@ -36,6 +36,7 @@
 
     <!-- RUNS -->
     <section class="view" id="view-runs">
+      <div class="runs-filter"><button class="mini" id="runsErrOnly">⚠ Errors only</button></div>
       <div class="list" id="runsList"></div>
       <div class="empty" id="runsEmpty" hidden><p>No runs recorded yet.</p></div>
     </section>
@@ -127,6 +128,14 @@
           <input id="setAiModel" type="text" placeholder="llama3.1 / gpt-4o-mini / ..." autocomplete="off">
         </label>
         <button class="primary" id="saveAi">Save AI settings</button>
+      </div>
+
+      <div class="card">
+        <h3>Alerts</h3>
+        <label class="switch-row">Notify me on failed runs
+          <input type="checkbox" id="setNotify">
+        </label>
+        <p class="hint">Shows a notification when a run fails — while this app is open. For alerts even when the app is closed, create the “Failure alerts → Telegram” recipe (runs inside n8n).</p>
       </div>
 
       <div class="card">
