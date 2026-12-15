@@ -26,6 +26,7 @@
   <main>
     <!-- FLOWS -->
     <section class="view active" id="view-flows">
+      <div class="stats" id="statRow" hidden></div>
       <div class="statusbar" id="connStatus">Not connected — add your n8n API key in Settings.</div>
       <div class="list" id="flowsList"></div>
       <div class="empty" id="flowsEmpty" hidden>
@@ -50,6 +51,7 @@
 
       <div class="build-pane" id="pane-recipes">
         <p class="hint">Pick a ready-made automation. Fill the blanks, and it's created in n8n.</p>
+        <button class="mini" id="importBtn" style="margin:0 0 10px">⬆ Import workflow JSON</button>
         <div class="list" id="recipeList"></div>
       </div>
 
@@ -165,6 +167,21 @@
   </nav>
 
   <div id="toast" class="toast" hidden></div>
+
+  <!-- JSON import / export -->
+  <div id="jsonModal" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <strong id="jmTitle">Workflow JSON</strong>
+        <button class="icon-btn" id="jmClose" aria-label="Close">✕</button>
+      </div>
+      <textarea id="jmText" rows="12" spellcheck="false"></textarea>
+      <div class="row">
+        <button class="ghost" id="jmCopy">Copy</button>
+        <button class="primary" id="jmCreate">Create in n8n</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Guide / Help -->
   <div id="helpModal" class="modal" hidden>

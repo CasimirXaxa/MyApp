@@ -1,5 +1,5 @@
 /* KaryaFlow service worker — cache the app shell, never cache API/webhook calls. */
-const CACHE = 'karyaflow-v7';
+const CACHE = 'karyaflow-v8';
 const SHELL = [
   './', './index.html', './app.js', './styles.css',
   './manifest.webmanifest', './icon.svg'

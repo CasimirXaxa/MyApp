@@ -3,7 +3,7 @@
 'use strict';
 
 const LS = 'karyaflow.cfg.v1';
-const APP_VERSION = '0.7.0';
+const APP_VERSION = '0.8.0';
 
 const cfg = loadCfg();
 function loadCfg(){
@@ -87,13 +87,14 @@ function triggerLabel(nodes){
 async function loadFlows(){
   const list=$('#flowsList'), empty=$('#flowsEmpty'), status=$('#connStatus');
   empty.hidden=true;
-  if(!cfg.key){ status.className='statusbar'; status.textContent='Not connected — add your n8n API key in Settings.'; list.innerHTML=''; return; }
+  if(!cfg.key){ status.className='statusbar'; status.textContent='Not connected — add your n8n API key in Settings.'; list.innerHTML=''; $('#statRow').hidden=true; return; }
   list.innerHTML='<div class="skel"></div><div class="skel"></div>';
   try{
     const r = await api('/workflows?limit=100');
     const flows = (r && r.data) || [];
     status.className='statusbar ok'; status.textContent='Connected · '+flows.length+' workflow'+(flows.length===1?'':'s');
     list.innerHTML='';
+    renderStats(flows);
     if(!flows.length){ empty.hidden=false; return; }
     flows.forEach(f=> list.appendChild(renderFlow(f)));
   }catch(err){
@@ -101,6 +102,18 @@ async function loadFlows(){
     list.innerHTML='';
     toast(err.message,'err');
   }
+}
+async function renderStats(flows){
+  const row=$('#statRow'); if(!row) return;
+  const tile=(n,l,bad)=>'<div class="stat'+(bad?' bad':'')+'"><b>'+n+'</b><span>'+esc(l)+'</span></div>';
+  const total=flows.length, active=flows.filter(f=>f.active).length;
+  row.innerHTML=tile(total,'Flows')+tile(active,'Active')+tile('·','Runs')+tile('·','Failed');
+  row.hidden=false;
+  try{
+    const r=await api('/executions?limit=50'); const runs=(r&&r.data)||[];
+    const failed=runs.filter(x=>(x.status||(x.finished?'success':'running'))==='error').length;
+    row.innerHTML=tile(total,'Flows')+tile(active,'Active')+tile(runs.length,'Recent')+tile(failed,'Failed',failed>0);
+  }catch(e){ /* keep flow counts */ }
 }
 function renderFlow(f){
   const nodes=f.nodes||[];
@@ -117,6 +130,8 @@ function renderFlow(f){
     '<div class="flow-actions">'+
       '<button class="mini" data-edit>✎ Edit</button>'+
       (trig==='webhook'?'<button class="mini" data-run>▶ Run</button>':'')+
+      '<button class="mini" data-dup>⧉ Copy</button>'+
+      '<button class="mini" data-exp>↓ Export</button>'+
       '<button class="mini bad" data-del>Delete</button>'+
     '</div>';
   card.querySelector('.flow-name').onclick=()=>openFlowDetail(f);
@@ -129,6 +144,21 @@ function renderFlow(f){
   };
   const runBtn=card.querySelector('[data-run]');
   if(runBtn) runBtn.onclick=()=>runWebhook(f);
+  card.querySelector('[data-dup]').onclick=async ()=>{
+    try{
+      let wf=f;
+      if(!wf.nodes){ wf=await api('/workflows/'+f.id); }
+      const copy=sanitize(wf); copy.name=(wf.name||'Workflow')+' (copy)';
+      await api('/workflows', {method:'POST', body:JSON.stringify(copy)});
+      toast('Duplicated ✓','ok'); loadFlows();
+    }catch(err){ toast(err.message,'err'); }
+  };
+  card.querySelector('[data-exp]').onclick=async ()=>{
+    try{
+      let wf=f; if(!wf.nodes){ wf=await api('/workflows/'+f.id); }
+      openJsonModal('Export · '+(wf.name||''), JSON.stringify(sanitize(wf),null,2), null);
+    }catch(err){ toast(err.message,'err'); }
+  };
   card.querySelector('[data-del]').onclick=async ()=>{
     if(!confirm('Delete "'+(f.name||'')+'"? This cannot be undone.')) return;
     try{ await api('/workflows/'+f.id, {method:'DELETE'}); toast('Deleted','ok'); loadFlows(); }
@@ -668,6 +698,30 @@ function sanitize(wf){
   return clean;
 }
 
+/* ---------- JSON import / export ---------- */
+function openJsonModal(title, text, editable){
+  $('#jmTitle').textContent=title;
+  const ta=$('#jmText'); ta.value=text||''; ta.readOnly=!editable;
+  ta.placeholder=editable?'Paste an n8n workflow JSON here…':'';
+  $('#jmCreate').hidden=!editable;
+  $('#jsonModal').hidden=false;
+}
+function wireJsonModal(){
+  $('#jmClose').onclick=()=>{ $('#jsonModal').hidden=true; };
+  $('#jmCopy').onclick=async ()=>{
+    const t=$('#jmText').value;
+    try{ await navigator.clipboard.writeText(t); toast('Copied','ok'); }
+    catch(e){ try{ $('#jmText').select(); document.execCommand('copy'); toast('Copied','ok'); }catch(_){ toast('Select the text and copy'); } }
+  };
+  $('#jmCreate').onclick=async ()=>{
+    let wf; try{ wf=JSON.parse($('#jmText').value); }catch(e){ toast('Invalid JSON','err'); return; }
+    wf=repairWorkflow(wf);
+    try{ await api('/workflows', {method:'POST', body:JSON.stringify(sanitize(wf))}); toast('Imported ✓','ok'); $('#jsonModal').hidden=true; go('flows'); }
+    catch(err){ toast(err.message,'err'); }
+  };
+  const ib=$('#importBtn'); if(ib) ib.onclick=()=>openJsonModal('Import workflow JSON','',true);
+}
+
 /* ---------- Build mode toggle ---------- */
 $$('.seg-btn').forEach(b=> b.onclick=()=>{
   $$('.seg-btn').forEach(x=>x.classList.toggle('active',x===b));
@@ -713,6 +767,7 @@ window.__kf = { validateWorkflow, repairWorkflow, attachCreds, extractEditablePa
 applyTheme();
 fillSettings();
 wireFlowDetail();
+wireJsonModal();
 go('flows');
 if(cfg.notifyFail) startFailPoll();
 

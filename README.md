@@ -135,6 +135,15 @@ karyaflow/
 
 ---
 
+## What's new in v0.7–v0.8
+
+- **Run-failure alerts** — a "Failure alerts → Telegram" recipe (n8n Error Trigger,
+  fires even when the app is closed) **plus** an in-app toggle that notifies you on
+  new failed runs while the app is open; "⚠ Errors only" filter on Runs.
+- **Dashboard stats** — Flows / Active / Recent runs / Failed tiles on the Flows tab.
+- **Duplicate, Export & Import** — ⧉ Copy a flow, ↓ Export its JSON, or ⬆ Import a
+  workflow JSON from the Build tab.
+
 ## What's new in v0.6
 
 - **In-app Guide** — a `?` button in the header opens a quick how-to for every screen.
