@@ -3,7 +3,7 @@
 'use strict';
 
 const LS = 'karyaflow.cfg.v1';
-const APP_VERSION = '0.9.0';
+const APP_VERSION = '0.10.0';
 
 const cfg = loadCfg();
 function loadCfg(){
@@ -11,7 +11,7 @@ function loadCfg(){
   catch(e){ return defaults(); }
 }
 function defaults(){
-  return { base:'', key:'', aiUrl:'', aiKey:'', aiModel:'', theme:'auto', creds:[], notifyFail:false, lastErrId:0 };
+  return { base:'', key:'', aiUrl:'', aiKey:'', aiModel:'', theme:'auto', creds:[], notifyFail:false, lastErrId:0, servers:[] };
 }
 function saveCfg(){ try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch(e){} }
 
@@ -499,7 +499,17 @@ const RECIPES=[
              {token:'AI_MODEL', label:'Model', def:'gpt-4o-mini'} ]},
   { id:'error-alert-telegram', file:'recipes/error-alert-telegram.json',
     title:'Failure alerts → Telegram', desc:'Runs inside n8n whenever a workflow fails and messages you on Telegram — works even when this app is closed. After creating, open n8n → each workflow’s Settings → set this as its “Error Workflow”. Needs a Telegram credential.',
-    fields:[ {token:'CHAT_ID', label:'Telegram chat ID', def:'123456789'} ]}
+    fields:[ {token:'CHAT_ID', label:'Telegram chat ID', def:'123456789'} ]},
+  { id:'webhook-to-discord', file:'recipes/webhook-to-discord.json',
+    title:'Webhook → Discord/Slack', desc:'A URL that forwards its payload to a Discord/Slack incoming webhook. No n8n credential.',
+    fields:[ {token:'PATH', label:'Webhook path', def:'event'},
+             {token:'WEBHOOK_URL', label:'Discord/Slack webhook URL', def:'https://discord.com/api/webhooks/...'} ]},
+  { id:'http-json-telegram', file:'recipes/http-json-telegram.json',
+    title:'API poll → Telegram', desc:'On a schedule, call a JSON API and send a value to Telegram. Needs a Telegram credential.',
+    fields:[ {token:'CRON', label:'Schedule (cron)', def:'0 * * * *'},
+             {token:'URL', label:'API URL', def:'https://api.example.com/status'},
+             {token:'FIELD', label:'Value to send (expression)', def:'$json.status', hint:'e.g. $json.price, or JSON.stringify($json)'},
+             {token:'CHAT_ID', label:'Telegram chat ID', def:'123456789'} ]}
 ];
 let recipesReady=false;
 function ensureRecipes(){
@@ -756,8 +766,37 @@ function fillSettings(){
   $('#setAiUrl').value=cfg.aiUrl; $('#setAiKey').value=cfg.aiKey; $('#setAiModel').value=cfg.aiModel;
   $('#setTheme').value=cfg.theme; $('#verLine').textContent='Version '+APP_VERSION;
   const nb=$('#setNotify'); if(nb) nb.checked=!!cfg.notifyFail;
-  renderCredFields(); renderCredList();
+  renderCredFields(); renderCredList(); renderProfiles();
 }
+/* ---------- Multi-server profiles ---------- */
+function renderProfiles(){
+  const w=$('#profilesWrap'); if(!w) return;
+  const list=cfg.servers||[];
+  if(!list.length){ w.innerHTML=''; return; }
+  w.innerHTML='<div class="hint" style="margin:10px 0 4px">Saved servers (tap to switch)</div>'+
+    list.map((s,i)=>{
+      const activeNow = (s.base||'')===(cfg.base||'') && (s.key||'')===(cfg.key||'');
+      return '<div class="profile"><button class="p-switch'+(activeNow?' active':'')+'" data-i="'+i+'">'+esc(s.name)+'</button>'+
+        '<button class="mini bad" data-rm="'+i+'" aria-label="Remove">✕</button></div>';
+    }).join('');
+  w.querySelectorAll('.p-switch').forEach(btn=> btn.onclick=()=>switchProfile(+btn.dataset.i));
+  w.querySelectorAll('[data-rm]').forEach(btn=> btn.onclick=()=>{ cfg.servers.splice(+btn.dataset.rm,1); saveCfg(); renderProfiles(); });
+}
+async function switchProfile(i){
+  const s=(cfg.servers||[])[i]; if(!s) return;
+  cfg.base=s.base||''; cfg.key=s.key||''; cfg.lastErrId=0; saveCfg(); fillSettings();
+  toast('Switched to '+s.name,'ok');
+  if(cfg.notifyFail) startFailPoll();
+  go('flows');
+}
+if($('#saveProfile')) $('#saveProfile').onclick=()=>{
+  if(!cfg.key){ toast('Connect first (API key)','err'); return; }
+  const name=((window.prompt&&window.prompt('Name this server profile:','My n8n'))||'').trim();
+  if(!name) return;
+  cfg.servers=(cfg.servers||[]).filter(s=>s.name!==name).concat([{name, base:cfg.base, key:cfg.key}]);
+  saveCfg(); renderProfiles(); toast('Profile saved ✓','ok');
+};
+
 $('#saveConn').onclick=async ()=>{
   cfg.base=$('#setBase').value.trim(); cfg.key=$('#setKey').value.trim(); saveCfg();
   const out=$('#connResult'); out.textContent='Testing…';

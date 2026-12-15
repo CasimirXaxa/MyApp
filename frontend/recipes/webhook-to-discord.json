@@ -1,0 +1,36 @@
+{
+  "name": "Webhook to Discord/Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "{{PATH}}",
+        "options": {}
+      },
+      "id": "e7f8a9b0-0017-0017-0017-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [ 240, 300 ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "{{WEBHOOK_URL}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ content: 'New event: ' + JSON.stringify($json.body || $json) }) }}",
+        "options": {}
+      },
+      "id": "e7f8a9b0-0017-0017-0017-000000000002",
+      "name": "Post to chat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [ 460, 300 ]
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [ [ { "node": "Post to chat", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": {}
+}

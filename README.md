@@ -135,7 +135,7 @@ karyaflow/
 
 ---
 
-## What's new in v0.7–v0.8
+## What's new in v0.7–v0.10
 
 - **Run-failure alerts** — a "Failure alerts → Telegram" recipe (n8n Error Trigger,
   fires even when the app is closed) **plus** an in-app toggle that notifies you on
@@ -145,6 +145,9 @@ karyaflow/
   workflow JSON from the Build tab.
 - **Backup / restore settings** — export your connection, credentials list and
   preferences as JSON and restore them on another device (Settings → Backup).
+- **Multi-server profiles** — save several n8n servers (home / work) and switch
+  between them in one tap (Settings → Connection).
+- **18 recipes** — added **Webhook → Discord/Slack** and **API poll → Telegram**.
 
 ## What's new in v0.6
 

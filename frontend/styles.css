@@ -81,6 +81,10 @@ button{font-family:inherit}
 .stat b{display:block;font-size:19px;font-weight:800;color:var(--accent)}
 .stat span{font-size:11px;color:var(--muted)}
 .stat.bad b{color:var(--bad)}
+.profiles{display:flex;flex-direction:column;gap:6px}
+.profile{display:flex;gap:8px;align-items:center}
+.p-switch{flex:1;text-align:left;background:var(--surface2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13.5px;font-weight:600;cursor:pointer}
+.p-switch.active{border-color:var(--good);color:var(--good)}
 
 .empty{text-align:center;color:var(--muted);padding:40px 10px}
 .empty .primary{margin-top:12px}
