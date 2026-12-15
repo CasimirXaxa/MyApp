@@ -3,7 +3,7 @@
 'use strict';
 
 const LS = 'karyaflow.cfg.v1';
-const APP_VERSION = '0.10.0';
+const APP_VERSION = '0.11.0';
 
 const cfg = loadCfg();
 function loadCfg(){
@@ -11,7 +11,7 @@ function loadCfg(){
   catch(e){ return defaults(); }
 }
 function defaults(){
-  return { base:'', key:'', aiUrl:'', aiKey:'', aiModel:'', theme:'auto', creds:[], notifyFail:false, lastErrId:0, servers:[] };
+  return { base:'', key:'', aiUrl:'', aiKey:'', aiModel:'', theme:'auto', lang:'en', creds:[], notifyFail:false, lastErrId:0, servers:[] };
 }
 function saveCfg(){ try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch(e){} }
 
@@ -26,6 +26,25 @@ let toastTimer;
 function toast(msg, kind){
   const t=$('#toast'); t.textContent=msg; t.className='toast'+(kind?' '+kind:''); t.hidden=false;
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ t.hidden=true; }, 3400);
+}
+
+/* ---------- language (UI chrome; content stays English in v1) ---------- */
+const I18N = {
+  'tab.flows':{hi:'फ़्लो'}, 'tab.runs':{hi:'रन'}, 'tab.build':{hi:'बनाएँ'}, 'tab.settings':{hi:'सेटिंग'},
+  'b.recipes':{hi:'रेसिपी'}, 'b.ai':{hi:'AI बिल्डर'},
+  's.connection':{hi:'कनेक्शन'}, 's.credentials':{hi:'क्रेडेंशियल'}, 's.alerts':{hi:'अलर्ट'},
+  's.notifyfail':{hi:'रन फेल होने पर सूचित करें'}, 's.backup':{hi:'बैकअप'},
+  's.appearance':{hi:'रूप-रंग'}, 's.language':{hi:'भाषा'}, 's.theme':{hi:'थीम'},
+  's.auto':{hi:'ऑटो'}, 's.dark':{hi:'डार्क'}, 's.light':{hi:'लाइट'}
+};
+function applyLang(){
+  const lang=cfg.lang==='hi'?'hi':'en';
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    if(el.dataset.i18nEn===undefined) el.dataset.i18nEn=el.textContent;
+    const d=I18N[el.getAttribute('data-i18n')]||{};
+    el.textContent = (lang==='hi' && d.hi) ? d.hi : el.dataset.i18nEn;
+  });
+  document.documentElement.setAttribute('lang', lang);
 }
 
 /* ---------- theme ---------- */
@@ -765,6 +784,7 @@ function fillSettings(){
   $('#setBase').value=cfg.base; $('#setKey').value=cfg.key;
   $('#setAiUrl').value=cfg.aiUrl; $('#setAiKey').value=cfg.aiKey; $('#setAiModel').value=cfg.aiModel;
   $('#setTheme').value=cfg.theme; $('#verLine').textContent='Version '+APP_VERSION;
+  if($('#setLang')) $('#setLang').value=cfg.lang||'en';
   const nb=$('#setNotify'); if(nb) nb.checked=!!cfg.notifyFail;
   renderCredFields(); renderCredList(); renderProfiles();
 }
@@ -808,6 +828,7 @@ $('#saveAi').onclick=()=>{
   saveCfg(); toast('AI settings saved','ok');
 };
 $('#setTheme').onchange=()=>{ cfg.theme=$('#setTheme').value; saveCfg(); applyTheme(); };
+if($('#setLang')) $('#setLang').onchange=()=>{ cfg.lang=$('#setLang').value; saveCfg(); applyLang(); };
 $('#setNotify').onchange=async ()=>{
   cfg.notifyFail=$('#setNotify').checked; saveCfg();
   if(cfg.notifyFail){
@@ -825,6 +846,7 @@ window.__kf = { validateWorkflow, repairWorkflow, attachCreds, extractEditablePa
 
 /* ---------- boot ---------- */
 applyTheme();
+applyLang();
 fillSettings();
 wireFlowDetail();
 wireJsonModal();

@@ -148,6 +148,8 @@ karyaflow/
 - **Multi-server profiles** — save several n8n servers (home / work) and switch
   between them in one tap (Settings → Connection).
 - **18 recipes** — added **Webhook → Discord/Slack** and **API poll → Telegram**.
+- **Hindi UI** — a language switch (English / हिंदी) in Settings → Appearance
+  translates the navigation and section headings (detailed labels English for now).
 
 ## What's new in v0.6
 

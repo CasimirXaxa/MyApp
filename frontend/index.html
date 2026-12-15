@@ -45,8 +45,8 @@
     <!-- BUILD -->
     <section class="view" id="view-build">
       <div class="seg">
-        <button class="seg-btn active" data-mode="recipes">Recipes</button>
-        <button class="seg-btn" data-mode="ai">AI builder</button>
+        <button class="seg-btn active" data-mode="recipes" data-i18n="b.recipes">Recipes</button>
+        <button class="seg-btn" data-mode="ai" data-i18n="b.ai">AI builder</button>
       </div>
 
       <div class="build-pane" id="pane-recipes">
@@ -80,7 +80,7 @@
     <!-- SETTINGS -->
     <section class="view" id="view-settings">
       <div class="card">
-        <h3>Connection</h3>
+        <h3 data-i18n="s.connection">Connection</h3>
         <label>n8n base URL <small>(blank = same site)</small>
           <input id="setBase" type="text" placeholder="(leave blank)" autocomplete="off">
         </label>
@@ -94,7 +94,7 @@
       </div>
 
       <div class="card">
-        <h3>Credentials</h3>
+        <h3 data-i18n="s.credentials">Credentials</h3>
         <p class="hint">Create API-key / token credentials right here (stored encrypted inside n8n). OAuth logins like Gmail or Google Sheets must still be set up in n8n's editor.</p>
         <label>Type
           <select id="credType">
@@ -135,26 +135,32 @@
       </div>
 
       <div class="card">
-        <h3>Alerts</h3>
-        <label class="switch-row">Notify me on failed runs
+        <h3 data-i18n="s.alerts">Alerts</h3>
+        <label class="switch-row"><span data-i18n="s.notifyfail">Notify me on failed runs</span>
           <input type="checkbox" id="setNotify">
         </label>
         <p class="hint">Shows a notification when a run fails — while this app is open. For alerts even when the app is closed, create the “Failure alerts → Telegram” recipe (runs inside n8n).</p>
       </div>
 
       <div class="card">
-        <h3>Appearance</h3>
-        <label class="switch-row">Theme
+        <h3 data-i18n="s.appearance">Appearance</h3>
+        <label class="switch-row"><span data-i18n="s.language">Language</span>
+          <select id="setLang">
+            <option value="en">English</option>
+            <option value="hi">हिंदी</option>
+          </select>
+        </label>
+        <label class="switch-row"><span data-i18n="s.theme">Theme</span>
           <select id="setTheme">
-            <option value="auto">Auto</option>
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
+            <option value="auto" data-i18n="s.auto">Auto</option>
+            <option value="dark" data-i18n="s.dark">Dark</option>
+            <option value="light" data-i18n="s.light">Light</option>
           </select>
         </label>
       </div>
 
       <div class="card">
-        <h3>Backup</h3>
+        <h3 data-i18n="s.backup">Backup</h3>
         <p class="hint">Move your connection, credentials list and preferences to another device. The backup contains your API keys — keep it private.</p>
         <div class="row">
           <button class="ghost" id="exportSet">Export settings</button>
@@ -171,10 +177,10 @@
   </main>
 
   <nav class="tabbar">
-    <button class="tab active" data-view="flows"><span>🧩</span>Flows</button>
-    <button class="tab" data-view="runs"><span>▶</span>Runs</button>
-    <button class="tab" data-view="build"><span>✨</span>Build</button>
-    <button class="tab" data-view="settings"><span>⚙</span>Settings</button>
+    <button class="tab active" data-view="flows"><span>🧩</span><span data-i18n="tab.flows">Flows</span></button>
+    <button class="tab" data-view="runs"><span>▶</span><span data-i18n="tab.runs">Runs</span></button>
+    <button class="tab" data-view="build"><span>✨</span><span data-i18n="tab.build">Build</span></button>
+    <button class="tab" data-view="settings"><span>⚙</span><span data-i18n="tab.settings">Settings</span></button>
   </nav>
 
   <div id="toast" class="toast" hidden></div>
