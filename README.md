@@ -135,6 +135,14 @@ karyaflow/
 
 ---
 
+## What's new in v0.6
+
+- **In-app Guide** — a `?` button in the header opens a quick how-to for every screen.
+- **User manual** — full [`MANUAL.md`](MANUAL.md) (benefits, setup, recipes, tips).
+- **Play Store-ready release build** — Gradle release signing from an untracked
+  `keystore.properties` (you keep your own key), versioned AAB, and a step-by-step
+  [`android/PLAYSTORE.md`](android/PLAYSTORE.md).
+
 ## What's new in v0.5
 
 - **In-app node editing** — tap any flow (or its ✎ Edit) to open a bottom-sheet
@@ -182,7 +190,8 @@ karyaflow/
 
 ## Roadmap (next)
 
-- [ ] Play Store release build (own signing key; HTTPS + TWA option).
+- [x] Play Store release build config + publishing guide.
+- [ ] Optional: TWA/HTTPS listing; push notifications on run failures.
 - [x] One-command installer script (`install.sh`).
 - [x] WhatsApp & Google Sheets recipes.
 - [x] Offline-bundled Android APK.

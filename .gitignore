@@ -12,6 +12,9 @@ android/app/build/
 android/app/src/main/assets/
 android/debug.keystore
 android/*.keystore
+android/keystore.properties
+*.jks
 *.apk
+*.aab
 *.ap_
 *.dex

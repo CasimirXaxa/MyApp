@@ -17,7 +17,10 @@
       <span class="logo">⚡</span>
       <span class="name">KaryaFlow</span>
     </div>
-    <button id="refreshBtn" class="icon-btn" title="Refresh" aria-label="Refresh">⟳</button>
+    <div class="top-actions">
+      <button id="helpBtn" class="icon-btn" title="Guide" aria-label="Guide">?</button>
+      <button id="refreshBtn" class="icon-btn" title="Refresh" aria-label="Refresh">⟳</button>
+    </div>
   </header>
 
   <main>
@@ -153,6 +156,49 @@
   </nav>
 
   <div id="toast" class="toast" hidden></div>
+
+  <!-- Guide / Help -->
+  <div id="helpModal" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <strong>KaryaFlow Guide</strong>
+        <button class="icon-btn" id="helpClose" aria-label="Close">✕</button>
+      </div>
+      <div class="guide">
+        <p class="g-lead">Your own free automation app. The engine is self-hosted <b>n8n</b>; this app is the friendly front end for it.</p>
+
+        <h4>1 · First-time setup</h4>
+        <ol>
+          <li>Start the server: <code>./install.sh</code> (or <code>docker compose up -d</code>).</li>
+          <li>Open <b>n8n</b> at <code>:5678</code>, finish owner setup, then <b>Settings → n8n API → create an API key</b>.</li>
+          <li>Here in the app: <b>Settings</b> → paste the API key (leave base URL blank on the server; on the phone app enter your server URL like <code>http://192.168.1.50:8080</code>) → <b>Save &amp; test</b>.</li>
+        </ol>
+
+        <h4>2 · Flows</h4>
+        <p>Lists your automations. Toggle the switch to turn one on/off, <b>▶ Run</b> a webhook flow, <b>✎ Edit</b> to change its fields, or Delete.</p>
+
+        <h4>3 · Build</h4>
+        <p><b>Recipes</b> — pick a ready-made automation, fill the blanks, Create. <b>AI builder</b> — describe what you want in plain words and it drafts a workflow (needs an AI endpoint in Settings; a local model works free).</p>
+
+        <h4>4 · Runs</h4>
+        <p>Recent executions with a status dot — green = success, red = error, amber = running.</p>
+
+        <h4>5 · Credentials (Settings)</h4>
+        <p>Create API-key credentials (Telegram, OpenAI, SMTP, WhatsApp, HTTP auth) here; recipes link them automatically. OAuth logins (Gmail, Google Sheets) are set up inside n8n.</p>
+
+        <h4>6 · Editing a flow</h4>
+        <p>Tap a flow → change simple fields (URL, schedule, message, chat id) → <b>Save to n8n</b>. Complex nodes and wiring stay in n8n's own editor.</p>
+
+        <h4>Tips</h4>
+        <ul>
+          <li>Schedules use cron: <code>0 8 * * *</code> = 8am daily.</li>
+          <li>Keep the server running for schedules/webhooks to fire.</li>
+          <li>Your settings are stored on this device only.</li>
+        </ul>
+        <p class="hint">More detail: see <b>MANUAL.md</b> in the project.</p>
+      </div>
+    </div>
+  </div>
 
   <!-- Flow detail / in-app node editor -->
   <div id="flowDetail" class="modal" hidden>

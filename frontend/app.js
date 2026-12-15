@@ -3,7 +3,7 @@
 'use strict';
 
 const LS = 'karyaflow.cfg.v1';
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.6.0';
 
 const cfg = loadCfg();
 function loadCfg(){
@@ -72,6 +72,8 @@ $('#refreshBtn').onclick = ()=>{
   const cur=($('.view.active')||{}).id||'view-flows';
   go(cur.replace('view-',''));
 };
+$('#helpBtn').onclick = ()=>{ $('#helpModal').hidden=false; };
+$('#helpClose').onclick = ()=>{ $('#helpModal').hidden=true; };
 
 /* ---------- Flows ---------- */
 function triggerLabel(nodes){
